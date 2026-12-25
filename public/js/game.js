@@ -13,11 +13,12 @@
       gameId: Math.random().toString(36).slice(2, 10),
       version: 1,
       at: 0, // server time of the last change; the newest game wins when a phone reconnects
-      phase: 'lobby', // lobby, teams, intro, faceoff, choice, play, steal, result, final,
-      // then Fast Money: fmReady, fmPlay, fmReview, fmEnd
+      phase: 'lobby', // lobby, teams, intro, faceoff, choice, play, steal, result,
+      // then Fast Money: fmReady, fmPlay, fmReview; then final
       teams: [], // { id, name, color, players, score, up }; `up` = whose turn it is for the face-off
       round: 0,
-      rounds: 3,
+      rounds: 3, // not counting Fast Money
+      fast: false, // whether Fast Money comes after the last round
       q: null, // { id, question, answers: [{ text, points }] }, best answer first
       asked: [],
       open: [], // which answers are showing
@@ -36,15 +37,19 @@
   const team = (s, id) => s.teams.filter((t) => t.id === id)[0] || null;
   const at = (list, i) => list[i % list.length];
 
-  // The last round is worth triple and the one before it double.
-  function multiplier(round, rounds) {
-    return Math.max(1, Math.min(3, rounds) - Math.max(0, rounds - round));
+  // The last round of the game is worth triple and the one before it double.
+  // Fast Money counts as a round, so it is usually the triple one.
+  function multiplier(s) {
+    const total = s.rounds + (s.fast ? 1 : 0), round = s.phase.indexOf('fm') === 0 ? total : s.round;
+    return Math.max(1, Math.min(3, total) - Math.max(0, total - round));
   }
 
-  function setup(s, a, b, rounds) {
+  function setup(s, a, b, rounds, fast) {
     const make = (t, i) => ({ id: 't' + (i + 1), name: t.name, color: COLORS[i], players: t.players.slice(), score: 0, up: 0 });
     s.teams = [a, b].map(make);
     s.rounds = rounds;
+    s.fast = !!fast;
+    s.fm = null;
     s.round = 0;
     s.asked = [];
     s.phase = 'teams';
@@ -167,7 +172,7 @@
   }
 
   function award(s, id, stole) {
-    const pts = s.bank * multiplier(s.round, s.rounds);
+    const pts = s.bank * multiplier(s);
     team(s, id).score += pts;
     s.result = { teamId: id, pts: pts, stole: stole };
     s.phase = 'result';
@@ -189,24 +194,27 @@
   function tiebreak(s, q) {
     if (s.phase !== 'final' || leaders(s).length < 2 || !q) return false;
     s.rounds++;
+    s.fast = false; // this round decides it
+    s.fm = null;
     return intro(s, q);
   }
 
   // ---- Fast Money ----
-  // Two players from the winning team each answer the same five questions against the
-  // clock. Together they need 200 points, and the second can't repeat the first's answers.
-  const FM = { questions: 5, seconds: [20, 25], target: 200 };
+  // The deciding round. One player from each team answers the same five questions against
+  // the clock, the team that is behind first. Their points are multiplied and added to
+  // the team's score. Both players may give the same answer, so going second is fair.
+  const FM = { questions: 5, seconds: 30 };
 
   function fmStart(s, qs) {
-    if (s.phase !== 'final' || leaders(s).length > 1 || qs.length !== FM.questions) return false;
-    const t = leaders(s)[0];
+    if (s.phase !== 'result' || s.round < s.rounds || !s.fast || qs.length !== FM.questions) return false;
     const blank = () => qs.map(() => null);
+    const order = s.teams.slice().sort((a, b) => a.score - b.score);
     s.fm = {
-      teamId: t.id,
-      who: [0, 1 % t.players.length], // which players, first and second
+      teams: order.map((t) => t.id), // who goes first and second
+      who: order.map((t) => (t.up + 1) % t.players.length), // which player from each
       qs: qs.map((q) => ({ id: q.id, question: q.question, answers: q.answers })),
       turn: 0,
-      given: [blank(), blank()], // per player: null = nothing said, else { idx }, -1 = not on the board
+      given: [blank(), blank()], // per player: null = nothing said, else { idx, text }; idx -1 = not on the board
       at: 0, // question being asked
       seen: 0, // how many questions have been read out this turn
       endsAt: 0,
@@ -215,36 +223,24 @@
     qs.forEach((q) => s.asked.push(q.id));
     s.phase = 'fmReady';
   }
-  const fmPlayer = (s, slot) => team(s, s.fm.teamId).players[s.fm.who[slot]];
+  const fmTeam = (s, slot) => team(s, s.fm.teams[slot]);
+  const fmPlayer = (s, slot) => fmTeam(s, slot).players[s.fm.who[slot]];
   function fmPick(s, slot, idx) {
-    const f = s.fm;
-    if (s.phase !== 'fmReady' || slot < f.turn || team(s, f.teamId).players[idx] === undefined) return false;
-    if (f.who[1 - slot] === idx) {
-      if (f.turn) return false; // the first player can't go twice
-      f.who[1 - slot] = f.who[slot];
-    }
-    f.who[slot] = idx;
+    if (s.phase !== 'fmReady' || slot < s.fm.turn || fmTeam(s, slot).players[idx] === undefined) return false;
+    s.fm.who[slot] = idx;
   }
   function fmGo(s, now) {
     if (s.phase !== 'fmReady') return false;
     s.fm.at = 0;
     s.fm.seen = 1;
-    s.fm.endsAt = now + FM.seconds[s.fm.turn] * 1000;
+    s.fm.endsAt = now + FM.seconds * 1000;
     s.phase = 'fmPlay';
-  }
-  // the first player already said this one
-  function fmTaken(s, i, idx) {
-    const first = s.fm.given[0][i];
-    return s.fm.turn === 1 && idx >= 0 && !!first && first.idx === idx;
   }
   // idx: an answer, -1 for one that isn't on the board, or null to pass and come back later
   function fmAnswer(s, idx) {
     const f = s.fm;
     if (s.phase !== 'fmPlay') return false;
-    if (idx !== null) {
-      if (fmTaken(s, f.at, idx)) return false;
-      f.given[f.turn][f.at] = { idx: idx };
-    }
+    if (idx !== null) f.given[f.turn][f.at] = { idx: idx };
     for (let k = 1; k <= FM.questions; k++) {
       const i = (f.at + k) % FM.questions;
       if (!f.given[f.turn][i]) { f.at = i; f.seen = Math.max(f.seen, i + 1); return undefined; }
@@ -256,34 +252,59 @@
     if (s.phase !== 'fmPlay') return false;
     s.phase = 'fmReview';
   }
-  // the host changes a judgement before it is revealed
-  function fmFix(s, i, idx) {
-    const f = s.fm;
-    if (s.phase !== 'fmReview' || i < f.shown[f.turn] || (idx !== null && fmTaken(s, i, idx))) return false;
-    f.given[f.turn][i] = idx === null ? null : { idx: idx };
+  // The host can change any answer once that player's clock has stopped, even after it has
+  // been revealed or the game has ended. `text` is what they said when it isn't on the board.
+  function fmCanFix(s, slot) {
+    if (!s.fm) return false;
+    if (s.phase === 'final') return true;
+    return s.phase === 'fmReview' ? slot <= s.fm.turn : s.phase === 'fmReady' && slot < s.fm.turn;
+  }
+  function fmFix(s, slot, i, idx, text) {
+    if (!fmCanFix(s, slot)) return false;
+    const before = fmPoints(s, slot);
+    s.fm.given[slot][i] = idx === null ? null : { idx: idx, text: idx < 0 && text ? text : undefined };
+    // once the game is over the points are already in the score
+    if (s.phase === 'final') fmTeam(s, slot).score += (fmPoints(s, slot) - before) * s.fm.worth;
   }
   function fmReveal(s) {
     const f = s.fm;
     if (s.phase !== 'fmReview' || f.shown[f.turn] >= FM.questions) return false;
     f.shown[f.turn]++;
   }
-  // on to the second player, or to the result
+  // on to the second player, or to the winner
   function fmNext(s) {
     const f = s.fm;
     if (s.phase !== 'fmReview' || f.shown[f.turn] < FM.questions) return false;
-    if (f.turn) { s.phase = 'fmEnd'; return undefined; }
+    if (f.turn) {
+      f.worth = multiplier(s);
+      [0, 1].forEach((slot) => { fmTeam(s, slot).score += fmPoints(s, slot) * f.worth; });
+      s.phase = 'final';
+      return undefined;
+    }
     f.turn = 1;
     s.phase = 'fmReady';
     return undefined;
   }
   function fmResult(s, slot, i) {
     const g = s.fm.given[slot][i], a = g && s.fm.qs[i].answers[g.idx];
-    return { text: a ? a.text : g ? 'Not on the board' : 'No answer', points: a ? a.points : 0 };
+    return { text: a ? a.text : g ? g.text || 'Not on the board' : 'No answer', points: a ? a.points : 0 };
   }
-  function fmTotal(s) {
+  // survey points revealed so far, before multiplying
+  function fmPoints(s, slot) {
     let n = 0;
-    s.fm.shown.forEach((count, slot) => { for (let i = 0; i < count; i++) n += fmResult(s, slot, i).points; });
+    for (let i = 0; i < s.fm.shown[slot]; i++) n += fmResult(s, slot, i).points;
     return n;
+  }
+  // a team's score right now, with the Fast Money points as they are revealed
+  function standing(s, id) {
+    const live = s.phase.indexOf('fm') === 0;
+    return team(s, id).score + (live ? fmPoints(s, s.fm.teams.indexOf(id)) * multiplier(s) : 0);
+  }
+
+  // Games saved before Fast Money became the last round: pick them up at the result.
+  function upgrade(s) {
+    if (s.fm && !s.fm.teams) { s.fm = null; s.phase = 'final'; }
+    return s;
   }
 
   // Buzzes belong to one opening of the buzzers in one round of one game.
@@ -295,6 +316,6 @@
   return {
     COLORS, MAX_STRIKES, freshState, other, team, multiplier, setup, intro, setQuestion, faceoffPlayer, setFaceoffPlayer, ask, buzzed,
     reopenBuzzers, faceoffTurn, hit, miss, choose, speakerName, revealNext, leaders, finish, tiebreak, buzzKey,
-    FM, fmStart, fmPlayer, fmPick, fmGo, fmTaken, fmAnswer, fmTime, fmFix, fmReveal, fmNext, fmResult, fmTotal,
+    FM, fmStart, fmTeam, fmPlayer, fmPick, fmGo, fmAnswer, fmTime, fmCanFix, fmFix, fmReveal, fmNext, fmResult, fmPoints, standing, upgrade,
   };
 });

@@ -12,9 +12,11 @@ function start(rounds = 1) {
 }
 const scores = (s) => s.teams.map((t) => t.score);
 
-test('round values', () => {
-  const all = (n) => Array.from({ length: n }, (_, i) => G.multiplier(i + 1, n));
+test('round values, with Fast Money as the last round', () => {
+  const all = (rounds, fast) => Array.from({ length: rounds }, (_, i) => G.multiplier({ phase: 'play', round: i + 1, rounds, fast }));
   assert.deepEqual([all(1), all(2), all(3), all(5)], [[1], [1, 2], [1, 2, 3], [1, 1, 1, 2, 3]]);
+  assert.deepEqual([all(1, true), all(3, true)], [[1], [1, 1, 2]]);
+  assert.equal(G.multiplier({ phase: 'fmPlay', round: 3, rounds: 3, fast: true }), 3);
 });
 
 test('the top answer wins the face-off at once', () => {
@@ -105,53 +107,83 @@ test('a swapped question can come up again later', () => {
   assert.deepEqual(s.asked, ['q2']);
 });
 
-// a finished game that A won
-function won() {
+const five = () => [1, 2, 3, 4, 5].map((i) => Q('f' + i));
+// A is 100 ahead after the only round, and Fast Money (worth double here) comes next
+function fastGame() {
   const s = start();
+  s.fast = true;
   G.buzzed(s, 't1'); G.hit(s, 0); G.choose(s, true); G.hit(s, 1); G.hit(s, 2); G.hit(s, 3);
-  G.finish(s);
-  G.fmStart(s, [1, 2, 3, 4, 5].map((i) => Q('f' + i)));
+  G.fmStart(s, five());
   return s;
 }
+const say = (s, list) => list.forEach((i) => G.fmAnswer(s, i));
+const reveal = (s) => { for (let i = 0; i < 5; i++) G.fmReveal(s); };
 
-test('Fast Money: both players, passes, repeats and the total', () => {
-  const s = won();
-  assert.equal(G.fmPlayer(s, 0), 'a1');
-  G.fmPick(s, 0, 1); // picking the second player swaps them
-  assert.deepEqual(s.fm.who, [1, 0]);
+test('Fast Money decides the game between one player from each team', () => {
+  const s = fastGame();
+  assert.deepEqual(s.fm.teams, ['t2', 't1']); // the team behind goes first
+  assert.equal(G.fmPick(s, 0, 2), false); // B only has two players
+  G.fmPick(s, 0, 0);
+  assert.equal(G.fmPlayer(s, 0), 'b1');
   G.fmGo(s, 1000);
-  assert.equal(s.fm.endsAt, 21000);
-  G.fmAnswer(s, 0); G.fmAnswer(s, null); G.fmAnswer(s, 0); G.fmAnswer(s, 0); G.fmAnswer(s, -1);
+  assert.equal(s.fm.endsAt, 31000);
+  say(s, [0, null, 0, 0, -1]);
   assert.deepEqual([s.phase, s.fm.at], ['fmPlay', 1]); // back to the one they passed
-  G.fmAnswer(s, null);
-  assert.equal(s.fm.at, 1);
-  G.fmAnswer(s, 0);
+  assert.equal(G.fmFix(s, 0, 0, 1), false); // not while the clock is running
+  say(s, [0]);
   assert.equal(s.phase, 'fmReview');
-  assert.equal(G.fmTotal(s), 0); // nothing revealed yet
   assert.equal(G.fmNext(s), false);
-  G.fmReveal(s);
-  assert.equal(G.fmFix(s, 0, 1), false); // already revealed
-  G.fmFix(s, 4, 3);
-  for (let i = 0; i < 4; i++) G.fmReveal(s);
-  assert.equal(G.fmReveal(s), false);
-  assert.equal(G.fmTotal(s), 170);
+  assert.equal(G.standing(s, 't2'), 0); // nothing revealed yet
+  reveal(s);
+  assert.equal(G.standing(s, 't2'), 320);
   G.fmNext(s);
-  assert.equal(G.fmPick(s, 1, 1), false); // the first player can't go again
+  assert.equal(G.fmPick(s, 0, 1), false); // they have already played
   G.fmGo(s, 50000);
-  assert.equal(s.fm.endsAt, 75000);
-  assert.equal(G.fmAnswer(s, 0), false); // a repeat
-  G.fmAnswer(s, 1);
+  assert.equal(s.fm.endsAt, 80000);
+  say(s, [0, 1]); // the same answer as the other player is fine
   G.fmTime(s);
   assert.equal(G.fmResult(s, 1, 2).text, 'No answer');
-  for (let i = 0; i < 5; i++) G.fmReveal(s);
+  reveal(s);
   G.fmNext(s);
-  assert.deepEqual([s.phase, G.fmTotal(s)], ['fmEnd', 200]);
+  assert.equal(s.phase, 'final');
+  assert.deepEqual(scores(s), [240, 320]);
+  assert.equal(G.leaders(s)[0].id, 't2');
 });
 
-test('Fast Money needs a winner and five questions', () => {
-  const s = won();
-  const again = { ...s, phase: 'final' };
-  assert.equal(G.fmStart(again, [Q('x')]), false);
-  again.teams = s.teams.map((t) => ({ ...t, score: 5 }));
-  assert.equal(G.fmStart(again, [1, 2, 3, 4, 5].map((i) => Q('g' + i))), false);
+test('the host can edit answers after the clock, after the reveal and after the end', () => {
+  const s = fastGame();
+  G.fmGo(s, 0); say(s, [0]); G.fmTime(s);
+  G.fmFix(s, 0, 1, 2);
+  G.fmReveal(s); G.fmReveal(s);
+  assert.equal(G.standing(s, 't2'), 120);
+  G.fmFix(s, 0, 1, -1, 'a wild guess'); // already revealed
+  assert.deepEqual(G.fmResult(s, 0, 1), { text: 'a wild guess', points: 0 });
+  assert.equal(G.standing(s, 't2'), 80);
+  reveal(s); G.fmNext(s);
+  G.fmFix(s, 0, 1, 0); // between the players
+  assert.equal(G.standing(s, 't2'), 160);
+  assert.equal(G.fmFix(s, 1, 0, 0), false); // hasn't played yet
+  G.fmGo(s, 0); G.fmTime(s); reveal(s); G.fmNext(s);
+  assert.deepEqual(scores(s), [100, 160]);
+  G.fmFix(s, 0, 1, null);
+  G.fmFix(s, 1, 0, 3);
+  assert.deepEqual(scores(s), [120, 80]); // the winner changes too
+});
+
+test('a tie after Fast Money goes to a normal deciding round', () => {
+  const s = fastGame();
+  G.fmGo(s, 0); say(s, [0, 3, -1, -1, -1]); reveal(s); G.fmNext(s);
+  G.fmGo(s, 0); G.fmTime(s); reveal(s); G.fmNext(s);
+  assert.deepEqual(scores(s), [100, 100]);
+  G.tiebreak(s, Q('q9'));
+  assert.deepEqual([s.phase, s.fm, G.multiplier(s)], ['intro', null, 2]);
+});
+
+test('Fast Money only follows the last round, with five questions', () => {
+  const s = start(2);
+  s.fast = true;
+  assert.equal(G.fmStart(s, five()), false);
+  G.buzzed(s, 't1'); G.hit(s, 0); G.choose(s, true); G.hit(s, 1); G.hit(s, 2); G.hit(s, 3);
+  assert.equal(G.fmStart(s, five()), false); // one round to go
+  assert.equal(G.fmStart({ ...s, round: 2 }, [Q('x')]), false);
 });

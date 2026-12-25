@@ -50,7 +50,16 @@ input, textarea { display: block; width: 100%; margin-top: 4px; padding: 10px 12
 .answers button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 50px; margin: 7px 0; padding: 8px 14px; text-align: left; font-weight: 800; font-size: 1.1rem; background: var(--panel); border: 0; border-radius: 8px; }
 .answers button:disabled { opacity: .75; }
 .answers button.open { opacity: 1; background: var(--ok); color: #fff; }
-.answers button.taken { opacity: .5; text-decoration: line-through; }
+.answers span { flex: 1; }
+.answers em { font-style: normal; font-weight: 500; font-size: .95rem; text-decoration: underline; }
+.answers .fix button.on { outline: 3px solid var(--ink); }
+.answers .fix .btn { justify-content: center; text-align: center; }
+.answers .fix .btn.danger { background: var(--red); }
+h3.tname { margin-top: 20px; }
+main > h2 { margin-top: 28px; }
+.survey { margin: 0 0 22px; padding: 0; list-style: none; }
+.survey li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 14px; border-bottom: 1px solid #c9d2d6; font-weight: 800; }
+.survey i { display: inline-block; margin-left: 8px; padding: 0 10px; font-style: normal; background: var(--tc); color: var(--cream); border-radius: 6px; }
 .answers small { display: block; font-weight: 500; font-size: .95rem; }
 .fix { margin: 0 0 14px; padding: 4px 0 4px 14px; border-left: 6px solid var(--mustard); }
 .fmhead { display: flex; align-items: center; gap: 14px; }

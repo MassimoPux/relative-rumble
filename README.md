@@ -13,10 +13,12 @@ A two-team survey game for the living room. The TV shows the board, the host run
 4. After three strikes the other team gets one guess. If it's on the board they steal the bank, including that answer's points. If not, the playing team keeps it.
 
 ## Fast Money
-After the winner is shown, two of their players can go for 200 points. Send the second player out of the room. The first gets 20 seconds to answer five questions, the second gets 25 seconds on the same five and can't repeat an answer. The host taps what they say and can correct it before each answer is revealed. It needs five questions that haven't come up in that game.
+Fast Money is the last round and decides the winner. One player from each team answers the same five questions, 30 seconds each, with the team that's behind going first. Send the second player out of the room while the first one plays. Both players can give the same answer. The host taps what they say, and can edit any answer once the clock stops, even after the winner is shown. The host can also see the full survey for all five questions at the end.
 
 ## Scoring and undo
-The last round is worth triple and the one before it double. Everything can be undone from the host's phone.
+Fast Money points are worth triple and added to the team's score. The round before it is worth double. If the scores end up level, a tiebreaker round decides it.
+
+Everything can be undone from the host's phone.
 
 ## High and low performance
 The TV picks a mode by itself. Smart TVs get Low: the same screens with no movement, shadows or blur. To change it, open Menu on the host's phone and choose Auto, High or Low.

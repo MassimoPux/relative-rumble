@@ -61,7 +61,7 @@
   }
 
   function intro() {
-    const m = G.multiplier(state.round, state.rounds);
+    const m = G.multiplier(state);
     const p = (t) => {
       const who = G.faceoffPlayer(state, t.id);
       return `<div class="mat fighter" data-player="${esc(t.id + '|' + who)}" style="--tc:${t.color}"><div class="plate"><b>${esc(who)}</b></div><h2>${esc(t.name)} · ${t.score}</h2></div>`;
@@ -106,7 +106,7 @@
       el.querySelector('p').textContent = s.phase === 'faceoff' ? G.faceoffPlayer(s, t.id) : s.phase === 'play' && s.control === t.id ? G.speakerName(s) : '';
       el.querySelector('.xs').innerHTML = s.control === t.id ? '<i></i>'.repeat(s.strikes) : '';
     });
-    const m = G.multiplier(s.round, s.rounds);
+    const m = G.multiplier(s);
     screenEl.querySelector('.bankbox b').textContent = s.bank + (m > 1 ? ' ×' + m : '');
     screenEl.querySelector('.say').innerHTML = say(turn);
   }
@@ -130,12 +130,14 @@
 
   // ---- Fast Money ----
   function fast() {
-    const f = state.fm, t = T(f.teamId);
+    const f = state.fm, m = G.multiplier(state);
     const cell = (slot, i) => `<div class="fmcell" data-cell="${slot}-${i}"><span></span><b></b><div class="cover">${i + 1}</div></div>`;
+    const name = (slot) => `<div data-name="${slot}" style="--tc:${G.fmTeam(state, slot).color}"></div>`;
+    const tot = (slot) => { const t = G.fmTeam(state, slot); return `<div class="tot" data-tot="${slot}" style="--tc:${t.color}"><div><span>${esc(t.name)}</span></div><b></b></div>`; };
     return `<div class="fmtop"><div class="menu"><h1>Fast Money</h1></div><div class="plate clock"><b></b></div></div>
-      <div class="fmtable" style="--tc:${t.color}"><div class="fmrow fmnames"><div class="fmq">${esc(t.name)}</div><div data-name="0"></div><div data-name="1"></div></div>
+      <div class="fmtable"><div class="fmrow fmnames"><div class="fmq">${m === 3 ? 'Triple points' : m === 2 ? 'Double points' : 'The final round'}</div>${name(0)}${name(1)}</div>
       ${f.qs.map((q, i) => `<div class="fmrow" data-row="${i}"><div class="fmq"><span></span></div>${cell(0, i)}${cell(1, i)}</div>`).join('')}</div>
-      <div class="foot"><div class="bankbox"><span>Total</span><b></b></div><div class="say"></div></div>`;
+      <div class="foot fmfoot">${tot(0)}<div class="say"></div>${tot(1)}</div>`;
   }
   let holdTimer = null;
   // `hold`: the newest answer is up but its points are still to come
@@ -164,18 +166,25 @@
       el.textContent = G.fmPlayer(s, slot);
       el.className = f.turn === slot ? 'on' : '';
     });
-    const total = G.fmTotal(s) - (hold ? G.fmResult(s, f.turn, newest).points : 0), need = G.FM.target - total;
-    screenEl.querySelector('.bankbox b').textContent = total;
-    const me = esc(G.fmPlayer(s, f.turn));
+    const m = G.multiplier(s), held = hold ? G.fmResult(s, f.turn, newest).points : 0;
+    const score = (slot) => G.standing(s, f.teams[slot]) - (slot === f.turn ? held * m : 0);
+    [0, 1].forEach((slot) => {
+      const el = screenEl.querySelector(`[data-tot="${slot}"]`);
+      el.querySelector('b').textContent = score(slot);
+      shrink(el.querySelector('span'), 44);
+    });
+    // how many survey answers the second player still needs to go in front
+    const me = esc(G.fmPlayer(s, f.turn)), pts = G.fmPoints(s, f.turn) - held, need = Math.floor((score(0) - score(1)) / m) + 1;
     screenEl.querySelector('.say').innerHTML = s.phase === 'fmReady' ? (f.turn ? `Welcome back, ${me}!` : `${me} goes first`)
-      : s.phase === 'fmPlay' ? `${me}, go!` : hold ? 'The survey says…' : need > 0 ? `${need} more to win` : `${G.FM.target} reached!`;
+      : s.phase === 'fmPlay' ? `${me}, go!` : hold ? 'The survey says…'
+        : !f.turn ? `${me}: ${pts}${m > 1 ? ' × ' + m : ''}` : score(0) === score(1) ? 'All tied up!' : need > 0 ? `${me} needs ${need} more` : `${me} takes the lead!`;
     clock();
   }
   let lastSecond = null;
   function clock() {
     const el = screenEl.querySelector('.clock b');
     if (!el || !state || !state.fm) return;
-    const f = state.fm, full = G.FM.seconds[f.turn];
+    const f = state.fm, full = G.FM.seconds;
     const left = state.phase === 'fmReady' ? full : state.phase === 'fmPlay' ? Math.max(0, Math.min(full, Math.ceil((f.endsAt - net.now()) / 1000))) : null;
     const text = left === null ? '–' : String(left);
     if (el.textContent !== text) el.textContent = text;
@@ -185,12 +194,6 @@
     }
   }
   setInterval(clock, 100);
-
-  function fastEnd() {
-    const total = G.fmTotal(state), won = total >= G.FM.target, t = T(state.fm.teamId);
-    return `<div class="mid"><div class="platter"><p>${won ? 'Fast Money champions' : 'So close!'}</p><div class="champ" style="color:${t.color}"><span>${won ? esc(t.name) : total + ' points'}</span></div></div>
-      <p class="ribbon">${won ? total + ' points' : (G.FM.target - total) + ' short of ' + G.FM.target}</p></div>`;
-  }
 
   // make long text fit its box
   function shrink(el, px) {
@@ -218,7 +221,7 @@
     setMode(state.tvMode);
     const onBoard = ['faceoff', 'choice', 'play', 'steal', 'result'].indexOf(state.phase) >= 0;
     const inFast = ['fmReady', 'fmPlay', 'fmReview'].indexOf(state.phase) >= 0;
-    const draw = onBoard ? board : inFast ? fast : { lobby: lobby, teams: teams, intro: intro, final: final, fmEnd: fastEnd }[state.phase];
+    const draw = onBoard ? board : inFast ? fast : { lobby: lobby, teams: teams, intro: intro, final: final }[state.phase];
     const key = JSON.stringify([state.gameId, onBoard ? 'board' : inFast ? 'fast' : state.phase, state.round, onBoard ? state.q.id : state.teams]);
     if (key !== drawn) {
       drawn = key;
@@ -256,10 +259,9 @@
     const count = (s) => s.open.filter(Boolean).length;
     if (a.phase !== b.phase && b.phase === 'intro') S.bell(3);
     if (a.phase !== b.phase && b.phase === 'final') { S.drumroll(1.2); setTimeout(S.fanfare, 1200); }
-    if (a.phase === 'final' && b.phase === 'fmReady') S.fanfare();
+    if (a.phase === 'result' && b.phase === 'fmReady') S.fanfare();
     if (a.phase === 'fmReady' && b.phase === 'fmPlay') { lastSecond = null; S.bell(); }
     if (a.phase === 'fmPlay' && b.phase === 'fmReview') S.buzzer();
-    if (a.phase === 'fmReview' && b.phase === 'fmEnd') { if (G.fmTotal(b) >= G.FM.target) S.jackpot(); else S.danger(); }
     if (b.fm) return;
     if (a.round !== b.round || !a.q || !b.q || a.q.id !== b.q.id) return;
     if (a.phase === 'intro' && b.phase === 'faceoff') S.reveal();
@@ -276,7 +278,6 @@
     role: 'tv',
     onWelcome(msg) { if (msg.state) apply(msg.state); },
     onState: apply,
-    onFx(name) { if (name === 'repeat') S.repeat(); },
     onOther(msg) {
       if (msg.type === 'buzzers') { phones = msg.phones; if (state) showPhones(); }
       if (msg.type === 'test_buzz') {

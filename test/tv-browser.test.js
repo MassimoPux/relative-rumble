@@ -36,3 +36,10 @@ test('tv.css works in smart TV browsers', () => {
   for (const [name, re] of Object.entries(NEW_CSS)) assert.doesNotMatch(read('css/tv.css'), re, name);
 });
 
+
+test('everything heavy is kept to high performance mode', () => {
+  const css = read('css/tv.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/animation|transition|shadow|gradient|filter|opacity/.test(body) && !/^\s*(\d+%|from|to)/.test(selector)) assert.match(selector, /^\s*(@media[^{]*)?html\.high/, selector.trim());
+  }
+});

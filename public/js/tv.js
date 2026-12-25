@@ -11,6 +11,17 @@
   let phones = [];
   let drawn = ''; // which layout is on screen, so small changes don't redraw (and re-animate) it
 
+  // ---- high and low performance ----
+  // Smart TVs have weak graphics, so they get "low": the same screens with no movement,
+  // shadows or blur. The host can choose; "auto" goes by the browser.
+  const WEAK_TV = /Tizen|SMART-?TV|Web0S|WebOS|HbbTV|BRAVIA|GoogleTV|Android TV|AFT[A-Z]|CrKey/i.test(navigator.userAgent)
+    || !(window.CSS && CSS.supports('inset', '0'));
+  function setMode(mode) {
+    const name = mode === 'low' || (mode !== 'high' && WEAK_TV) ? 'low' : 'high';
+    if (document.documentElement.className !== name) document.documentElement.className = name;
+  }
+  setMode('auto');
+
   // ---- scale the 1920x1080 stage to fit the screen ----
   function fit() {
     const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
@@ -40,10 +51,10 @@
   const logo = '<div class="logo"><span>Relative</span><span>Rumble</span></div>';
   const T = (id) => G.team(state, id);
 
-  function lobby() { return `<div class="mid">${logo}<p class="sub">Two families. One board. No mercy.</p></div>`; }
+  function lobby() { return `<div class="mid"><div class="platter">${logo}</div><p class="ribbon">Lunch is served</p></div>`; }
 
   function teams() {
-    const side = (t) => `<div class="roster" style="--tc:${t.color}"><h2>${esc(t.name)}</h2><ul>${t.players.map((p) => `<li data-player="${esc(t.id + '|' + p)}">${esc(p)}</li>`).join('')}</ul></div>`;
+    const side = (t) => `<div class="mat roster" style="--tc:${t.color}"><h2>${esc(t.name)}</h2><ul>${t.players.map((p) => `<li data-player="${esc(t.id + '|' + p)}">${esc(p)}</li>`).join('')}</ul></div>`;
     return `<div class="lineup">${side(state.teams[0])}
       <div class="scan"><img src="/buzz-qr.svg" alt=""><b>Scan for your buzzer</b><span>${esc(location.host)}/buzz</span></div>
       ${side(state.teams[1])}</div>`;
@@ -51,18 +62,27 @@
 
   function intro() {
     const m = G.multiplier(state.round, state.rounds);
-    const p = (t) => `<div class="fighter" data-player="${esc(t.id + '|' + G.faceoffPlayer(state, t.id))}" style="--tc:${t.color}"><b>${esc(G.faceoffPlayer(state, t.id))}</b><span>${esc(t.name)}</span><em>${t.score}</em></div>`;
-    return `<div class="mid"><div class="roundno">Round ${state.round}</div><p class="sub">${m === 3 ? 'Triple points' : m === 2 ? 'Double points' : 'Face-off'}</p>
+    const p = (t) => {
+      const who = G.faceoffPlayer(state, t.id);
+      return `<div class="mat fighter" data-player="${esc(t.id + '|' + who)}" style="--tc:${t.color}"><div class="plate"><b>${esc(who)}</b></div><h2>${esc(t.name)} · ${t.score}</h2></div>`;
+    };
+    return `<div class="mid"><div class="menu"><h1>Round ${state.round}</h1><p>${m === 3 ? 'Triple points' : m === 2 ? 'Double points' : 'Face-off'}</p></div>
       <div class="versus">${p(state.teams[0])}<i>vs</i>${p(state.teams[1])}</div></div>`;
   }
 
+  // answers sit under lids, up to four plates to a row
   function board() {
-    const n = state.q.answers.length, half = Math.ceil(n / 2);
-    const card = (a, i) => `<div class="card" data-card="${i}"><div class="flip"><div class="front"><b>${i + 1}</b></div><div class="face"><span></span><b></b></div></div></div>`;
-    const col = (from, to) => `<div class="cards">${state.q.answers.slice(from, to).map((a, i) => card(a, from + i)).join('')}</div>`;
-    const side = (t) => `<div class="side" data-side="${t.id}" style="--tc:${t.color}"><h2>${esc(t.name)}</h2><div class="score"></div><p></p><div class="xs"></div></div>`;
+    const n = state.q.answers.length, per = n <= 4 ? 2 : n <= 6 ? 3 : 4;
+    const card = (i) => `<div class="card" data-card="${i}"><div class="plate"><div class="dish"><span></span></div><b></b></div><div class="lid"><b>${i + 1}</b></div></div>`;
+    let rows = '';
+    for (let i = 0; i < n; i += per) {
+      rows += '<div class="row">';
+      for (let j = i; j < Math.min(n, i + per); j++) rows += card(j);
+      rows += '</div>';
+    }
+    const side = (t) => `<div class="mat side" data-side="${t.id}" style="--tc:${t.color}"><div class="nm"><h2>${esc(t.name)}</h2></div><div class="score"></div><p></p><div class="xs"></div></div>`;
     return `<div class="question"><span>${esc(state.q.question)}</span></div>
-      <div class="arena">${side(state.teams[0])}<div class="board rows${half}">${col(0, half)}${col(half, n)}</div>${side(state.teams[1])}</div>
+      <div class="arena">${side(state.teams[0])}<div class="board per${per}">${rows}</div>${side(state.teams[1])}</div>
       <div class="foot"><div class="bankbox"><span>Bank</span><b></b></div><div class="say"></div></div>`;
   }
   // fill in the parts of the board that change, leaving the rest alone so flips animate
@@ -71,9 +91,9 @@
     s.q.answers.forEach((a, i) => {
       const el = screenEl.querySelector(`[data-card="${i}"]`);
       if (s.open[i]) {
-        el.querySelector('.face span').textContent = a.text;
-        el.querySelector('.face b').textContent = a.points;
-        shrink(el.querySelector('.face span'), 60);
+        el.querySelector('.dish span').textContent = a.text;
+        el.querySelector('.plate b').textContent = a.points;
+        shrink(el.querySelector('.dish span'), 60);
       }
       el.classList.toggle('open', s.open[i]);
     });
@@ -104,8 +124,8 @@
 
   function final() {
     const top = G.leaders(state), tie = top.length > 1;
-    return `<div class="mid"><p class="sub">${tie ? 'After all that' : 'Winner of the rumble'}</p><div class="champ" style="--tc:${tie ? '#f4b52e' : top[0].color}">${tie ? "It's a tie!" : esc(top[0].name)}</div>
-      <div class="versus">${state.teams.map((t) => `<div class="fighter" style="--tc:${t.color}"><b>${t.score}</b><span>${esc(t.name)}</span></div>`).join('<i>to</i>')}</div></div>`;
+    return `<div class="mid"><div class="platter"><p>${tie ? 'After all that' : 'Winner of the rumble'}</p><div class="champ" style="color:${tie ? '#b8352a' : top[0].color}"><span>${tie ? "It's a tie!" : esc(top[0].name)}</span></div></div>
+      <div class="result">${state.teams.map((t) => `<div style="--tc:${t.color}"><span>${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}</div></div>`;
   }
 
   // make long text fit its box
@@ -116,12 +136,9 @@
       if (el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.parentNode.clientHeight + 1) return;
     }
   }
+  const FIT = { '.question span': 84, '.nm h2': 58, '.roster h2': 74, '.fighter b': 96, '.fighter h2': 56, '.champ span': 170, '.card.open .dish span': 60 };
   function fitText() {
-    [].forEach.call(screenEl.querySelectorAll('.question span'), (el) => shrink(el, 68));
-    [].forEach.call(screenEl.querySelectorAll('.side h2'), (el) => shrink(el, 44));
-    [].forEach.call(screenEl.querySelectorAll('.roster h2'), (el) => shrink(el, 60));
-    [].forEach.call(screenEl.querySelectorAll('.fighter b'), (el) => shrink(el, 92));
-    [].forEach.call(screenEl.querySelectorAll('.card.open .face span'), (el) => shrink(el, 60));
+    Object.keys(FIT).forEach((sel) => [].forEach.call(screenEl.querySelectorAll(sel), (el) => shrink(el, FIT[sel])));
   }
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fitText);
 
@@ -134,6 +151,7 @@
   function apply(next) {
     const prev = state;
     state = next;
+    setMode(state.tvMode);
     const onBoard = ['faceoff', 'choice', 'play', 'steal', 'result'].indexOf(state.phase) >= 0;
     const draw = onBoard ? board : { lobby: lobby, teams: teams, intro: intro, final: final }[state.phase];
     const key = JSON.stringify([state.gameId, onBoard ? 'board' : state.phase, state.round, onBoard ? state.q.id : state.teams]);

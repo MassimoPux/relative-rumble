@@ -14,6 +14,9 @@ A two-team survey game for the living room. The TV shows the board, the host run
 
 The last round is worth triple and the one before it double. Everything can be undone from the host's phone.
 
+## High and low performance
+The TV picks a mode by itself. Smart TVs get Low: the same screens with no movement, shadows or blur. To change it, open Menu on the host's phone and choose Auto, High or Low.
+
 ## Questions
 Questions live in `questions.txt`, one per line, with 2 to 8 answers:
 

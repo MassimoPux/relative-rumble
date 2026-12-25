@@ -5,7 +5,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Game = api;
 })(typeof self !== 'undefined' ? self : this, function () {
-  const COLORS = ['#e4472f', '#2f8fe0'];
+  const COLORS = ['#b8352a', '#235a86'];
   const MAX_STRIKES = 3;
 
   function freshState() {
@@ -25,6 +25,7 @@
       control: null, // team playing the board
       speaker: 0, // counts turns while a team plays the board
       fo: null, // face-off: { first, openAt, tries: [{ teamId, idx }], winner }
+      tvMode: 'auto', // 'auto', 'high' or 'low' (no movement or shadows, for old smart TVs)
       result: null, // { teamId, pts, stole }
     };
   }

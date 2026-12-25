@@ -45,6 +45,7 @@
   function undo() {
     if (!history.length) return;
     const prev = history.pop();
+    prev.tvMode = state.tvMode; // a TV setting isn't a move in the game
     save(LS.history, history);
     publish(prev);
     toast('Undone');
@@ -62,8 +63,8 @@
   // ---- the lobby form ----
   const names = (text) => text.split(/[\n,]+/).map((n) => n.replace(/\s+/g, ' ').trim().slice(0, 16)).filter(Boolean);
   function makeTeams() {
-    const a = { name: form.a.trim().slice(0, 18) || 'Red Corner', players: names(form.ap) };
-    const b = { name: form.b.trim().slice(0, 18) || 'Blue Corner', players: names(form.bp) };
+    const a = { name: form.a.trim().slice(0, 18) || 'Red Team', players: names(form.ap) };
+    const b = { name: form.b.trim().slice(0, 18) || 'Blue Team', players: names(form.bp) };
     for (const t of [a, b]) {
       if (!t.players.length) return toast(`Add at least one player to ${t.name}`);
       if (new Set(t.players.map((p) => p.toLowerCase())).size < t.players.length) return toast(`${t.name} has the same name twice`);
@@ -108,8 +109,8 @@
         const rounds = Math.min(form.rounds, max);
         const field = (k, label, ph, area) => `<label>${label}${area ? `<textarea data-f="${k}" rows="3" placeholder="${ph}">${esc(form[k])}</textarea>` : `<input data-f="${k}" maxlength="18" placeholder="${ph}" value="${esc(form[k])}">`}</label>`;
         return `<h1>Set up the teams</h1>
-          <section class="corner" style="--tc:${G.COLORS[0]}">${field('a', 'Team name', 'Red Corner')}${field('ap', 'Players, in face-off order', 'Ana, Ben, Cass', true)}</section>
-          <section class="corner" style="--tc:${G.COLORS[1]}">${field('b', 'Team name', 'Blue Corner')}${field('bp', 'Players, in face-off order', 'Dan, Ella, Finn', true)}</section>
+          <section class="corner" style="--tc:${G.COLORS[0]}">${field('a', 'Team name', 'Red Team')}${field('ap', 'Players, in face-off order', 'Ana, Ben, Cass', true)}</section>
+          <section class="corner" style="--tc:${G.COLORS[1]}">${field('b', 'Team name', 'Blue Team')}${field('bp', 'Players, in face-off order', 'Dan, Ella, Finn', true)}</section>
           <div class="stepper"><span>Rounds <small>${questions.length} questions available</small></span>${btn('rounds', '−', 'small', `data-id="-1" ${rounds <= 1 ? 'disabled' : ''}`)}<b>${rounds}</b>${btn('rounds', '+', 'small', `data-id="1" ${rounds >= max ? 'disabled' : ''}`)}</div>
           ${btn('makeTeams', 'Make the teams', 'primary')}`;
       }
@@ -168,6 +169,7 @@
     const inner = panel === 'join' ? `<h2>Get your buzzer</h2><img class="qr" src="/buzz-qr.svg" alt="QR code for the buzzer page"><p class="center">${esc(location.host)}/buzz</p>`
       : `<h2>Menu</h2>${btn('panel', 'Show the buzzer code', '', 'data-id="join"')}
         ${state.teams.map((t) => `<div class="stepper">${chip(t)}${btn('adjust', '−5', 'small', `data-id="${t.id}" data-i="-5"`)}<b>${t.score}</b>${btn('adjust', '+5', 'small', `data-id="${t.id}" data-i="5"`)}</div>`).join('')}
+        <h3>TV performance</h3><div class="seg">${[['auto', 'Auto'], ['high', 'High'], ['low', 'Low']].map(([k, label]) => btn('tvMode', label, (state.tvMode || 'auto') === k ? 'on' : '', `data-id="${k}"`)).join('')}</div><p>Low turns off movement and shadows. Use it if the TV is slow or jerky.</p>
         ${phones.length ? `<h3>Phones</h3><p>Tap a name to free it up for another phone.</p><div class="chips">${phones.map((p) => `<button data-a="kick" data-id="${p.teamId}" data-player="${esc(p.player)}">${dot(p.teamId, p.player)}${esc(p.player)}</button>`).join('')}</div>` : ''}
         ${btn('resetUsed', `Forget which questions were played (${used.size})`)}
         ${btn('newGame', confirming ? 'Tap again to end this game' : 'New game', 'danger')}`;
@@ -211,11 +213,12 @@
     finish: () => act((s) => G.finish(s)),
     adjust: (id, d) => act((s) => { G.team(s, id).score += Number(d); }),
     kick: (id, i, player) => net.send({ type: 'remove_player', teamId: id, player }),
+    tvMode: (mode) => act((s) => { s.tvMode = mode; }, { undoable: false }),
     resetUsed: () => { used.clear(); save(LS.used, []); toast('All questions are fresh again'); render(); },
     newGame: () => {
       if (state.phase !== 'final' && !confirming) { confirming = true; render(); return; }
       confirming = false; panel = null; history = []; save(LS.history, history);
-      publish(G.freshState());
+      publish({ ...G.freshState(), tvMode: state.tvMode });
     },
   };
   // For a moment after a move, other taps are ignored, so an accidental double tap

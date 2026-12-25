@@ -96,6 +96,29 @@ h1, h2 { font-family: var(--script); font-weight: 400; }
 .result div { display: flex; align-items: center; margin: 0 14px; padding: 10px 40px; background: var(--tc); color: var(--cream); border-radius: 14px; font-size: 56px; white-space: nowrap; }
 .result b { margin-left: 34px; font-size: 90px; line-height: 1; }
 
+/* Fast Money */
+.fmtop { position: absolute; left: 40px; top: 18px; width: 1840px; height: 186px; display: flex; align-items: center; justify-content: center; }
+.fmtop .menu { text-align: center; padding: 4px 40px 10px; }
+.fmtop h1 { font-size: 130px; }
+.clock { position: relative; top: auto; left: auto; width: 186px; height: 186px; margin-left: 40px; }
+.clock b { font-size: 100px; line-height: 1; color: var(--red); }
+.fmtable { position: absolute; left: 40px; top: 214px; width: 1840px; }
+.fmrow { display: flex; height: 116px; margin-bottom: 8px; }
+.fmrow > div { margin-right: 10px; }
+.fmrow > div:last-child { margin-right: 0; }
+.fmq { width: 700px; padding: 4px 24px; display: flex; align-items: center; background: var(--cream); border-radius: 12px; }
+.fmq span { display: block; width: 100%; font-family: "Alegreya Sans", sans-serif; font-size: 46px; line-height: 1; }
+.fmrow.now .fmq { background: var(--gold); }
+.fmnames { height: 66px; }
+.fmnames > div { width: 560px; padding: 0 24px; font-size: 48px; line-height: 62px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--tc); color: var(--cream); border-radius: 12px; }
+.fmnames .fmq { display: block; width: 700px; font-family: var(--script); font-weight: 400; }
+.fmnames .on { background: var(--gold); color: var(--ink); }
+.fmcell { position: relative; width: 560px; display: flex; align-items: center; background: #fff; border-radius: 12px; overflow: hidden; }
+.fmcell span { flex: 1; min-width: 0; padding: 0 20px; font-size: 52px; line-height: .95; }
+.fmcell b { width: 120px; align-self: stretch; font-size: 72px; line-height: 112px; text-align: center; color: var(--red); background: var(--cream); }
+.cover { position: absolute; top: 0; left: 0; width: 100%; height: 100%; font-size: 72px; line-height: 104px; text-align: center; background: #b9c3c9; color: #48545a; border: 8px solid #8d999f; border-radius: 12px; }
+.fmcell.open .cover { visibility: hidden; }
+
 /* big strikes */
 #strikes { z-index: 5; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; display: flex; align-items: center; justify-content: center; visibility: hidden; }
 #strikes.show { visibility: visible; }
@@ -116,6 +139,9 @@ html.high .lid { background: radial-gradient(circle at 35% 25%, #fff, #c3ccd1 30
 html.high .card.open .lid { transform: translateY(-300px) rotate(-16deg); opacity: 0; }
 html.high .card.open { z-index: 2; }
 html.high .card.open .plate { animation: serve .5s .25s ease-out; }
+html.high .fmrow > div { box-shadow: 0 8px 14px rgba(10, 30, 50, .35); }
+html.high .cover { background: linear-gradient(#e6ebee, #a3aeb4); transition: transform .5s ease-in, visibility .5s; }
+html.high .fmcell.open .cover { transform: translateX(-100%); }
 html.high .side { transition: border-color .3s; }
 html.high #strikes { background: rgba(20, 45, 70, .6); }
 html.high #strikes.show i { animation: slam .25s ease-out; }
@@ -130,5 +156,5 @@ html.high .steam i:nth-child(3) { left: 1320px; animation-delay: -4s; }
 @media (prefers-reduced-motion: reduce) {
   html.high .steam { display: none; }
   html.high .platter, html.high .card.open .plate, html.high #strikes.show i { animation: none; }
-  html.high .lid { transition: none; }
+  html.high .lid, html.high .cover { transition: none; }
 }

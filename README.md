@@ -12,6 +12,10 @@ A two-team survey game for the living room. The TV shows the board, the host run
 3. The playing team guesses answers one player at a time until the board is cleared or they get three strikes.
 4. After three strikes the other team gets one guess. If it's on the board they steal the bank, including that answer's points. If not, the playing team keeps it.
 
+## Fast Money
+After the winner is shown, two of their players can go for 200 points. Send the second player out of the room. The first gets 20 seconds to answer five questions, the second gets 25 seconds on the same five and can't repeat an answer. The host taps what they say and can correct it before each answer is revealed. It needs five questions that haven't come up in that game.
+
+## Scoring and undo
 The last round is worth triple and the one before it double. Everything can be undone from the host's phone.
 
 ## High and low performance

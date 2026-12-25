@@ -72,7 +72,9 @@
     wrong() { tone(160, 0, 0.4, { type: 'square', vol: 0.12 }); },
     // an answer flips over on the board
     ding() { tone(1175, 0, 0.9, { type: 'sine', vol: 0.35 }); tone(2350, 0, 0.6, { type: 'sine', vol: 0.12 }); tone(3520, 0, 0.3, { type: 'sine', vol: 0.05 }); },
-    // a wrestling-ring bell
+    // Fast Money: the second player repeated an answer
+    repeat() { [0, 0.22].forEach((t) => tone(150, t, 0.16, { type: 'square', vol: 0.22 })); },
+    // a bell
     bell(times = 1) {
       for (let i = 0; i < times; i++) [[830, 0.3], [1245, 0.16], [2090, 0.1], [3170, 0.05]].forEach(([f, v]) => tone(f, i * 0.28, 1.3, { type: 'triangle', vol: v }));
     },

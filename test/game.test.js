@@ -104,3 +104,54 @@ test('a swapped question can come up again later', () => {
   G.setQuestion(s, Q('q2'));
   assert.deepEqual(s.asked, ['q2']);
 });
+
+// a finished game that A won
+function won() {
+  const s = start();
+  G.buzzed(s, 't1'); G.hit(s, 0); G.choose(s, true); G.hit(s, 1); G.hit(s, 2); G.hit(s, 3);
+  G.finish(s);
+  G.fmStart(s, [1, 2, 3, 4, 5].map((i) => Q('f' + i)));
+  return s;
+}
+
+test('Fast Money: both players, passes, repeats and the total', () => {
+  const s = won();
+  assert.equal(G.fmPlayer(s, 0), 'a1');
+  G.fmPick(s, 0, 1); // picking the second player swaps them
+  assert.deepEqual(s.fm.who, [1, 0]);
+  G.fmGo(s, 1000);
+  assert.equal(s.fm.endsAt, 21000);
+  G.fmAnswer(s, 0); G.fmAnswer(s, null); G.fmAnswer(s, 0); G.fmAnswer(s, 0); G.fmAnswer(s, -1);
+  assert.deepEqual([s.phase, s.fm.at], ['fmPlay', 1]); // back to the one they passed
+  G.fmAnswer(s, null);
+  assert.equal(s.fm.at, 1);
+  G.fmAnswer(s, 0);
+  assert.equal(s.phase, 'fmReview');
+  assert.equal(G.fmTotal(s), 0); // nothing revealed yet
+  assert.equal(G.fmNext(s), false);
+  G.fmReveal(s);
+  assert.equal(G.fmFix(s, 0, 1), false); // already revealed
+  G.fmFix(s, 4, 3);
+  for (let i = 0; i < 4; i++) G.fmReveal(s);
+  assert.equal(G.fmReveal(s), false);
+  assert.equal(G.fmTotal(s), 170);
+  G.fmNext(s);
+  assert.equal(G.fmPick(s, 1, 1), false); // the first player can't go again
+  G.fmGo(s, 50000);
+  assert.equal(s.fm.endsAt, 75000);
+  assert.equal(G.fmAnswer(s, 0), false); // a repeat
+  G.fmAnswer(s, 1);
+  G.fmTime(s);
+  assert.equal(G.fmResult(s, 1, 2).text, 'No answer');
+  for (let i = 0; i < 5; i++) G.fmReveal(s);
+  G.fmNext(s);
+  assert.deepEqual([s.phase, G.fmTotal(s)], ['fmEnd', 200]);
+});
+
+test('Fast Money needs a winner and five questions', () => {
+  const s = won();
+  const again = { ...s, phase: 'final' };
+  assert.equal(G.fmStart(again, [Q('x')]), false);
+  again.teams = s.teams.map((t) => ({ ...t, score: 5 }));
+  assert.equal(G.fmStart(again, [1, 2, 3, 4, 5].map((i) => Q('g' + i))), false);
+});

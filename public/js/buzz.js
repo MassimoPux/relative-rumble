@@ -27,6 +27,7 @@
     const mine = !!up && up.player === you.player;
     if (v.phase === 'teams') return ['live', 'Test', 'Try your buzzer. The TV will react'];
     if (v.phase === 'intro') return mine ? ['live', "You're up!", 'Head to the front. Tap to test your buzzer'] : ['off', `${up.player} is up`, 'Cheer them on'];
+    if (v.phase.indexOf('fm') === 0) return ['off', 'Fast Money', v.phase === 'fmEnd' ? 'Thanks for playing' : 'Watch the TV'];
     if (v.phase === 'final') return ['off', 'Game over', 'Thanks for playing'];
     if (v.phase !== 'faceoff') return ['off', `Round ${v.round}`, 'Watch the TV'];
     if (v.answering) {

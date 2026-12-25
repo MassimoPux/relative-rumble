@@ -17,6 +17,7 @@
   let tvs = 0;
   let conn = 'connecting';
   let panel = null; // 'menu', 'join' or null
+  let fixing = null; // Fast Money answer being corrected
   let confirming = false; // "New game" needs a second tap
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -58,7 +59,16 @@
     const from = fresh.length ? fresh : left;
     return from[Math.floor(Math.random() * from.length)] || null;
   }
-  function markUsed() { used.add(state.q.id); save(LS.used, [...used]); }
+  function markUsed(...ids) { ids.forEach((id) => used.add(id)); save(LS.used, [...used]); }
+  const unasked = () => questions.filter((q) => !state.asked.includes(q.id));
+  // five for Fast Money, ones never played before first
+  function pickFive() {
+    const mix = (list) => list.map((q) => [Math.random(), q]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
+    const left = unasked();
+    return [...mix(left.filter((q) => !used.has(q.id))), ...mix(left.filter((q) => used.has(q.id)))].slice(0, G.FM.questions);
+  }
+  // most rounds a game can have, keeping enough questions back for Fast Money
+  const maxRounds = () => Math.max(1, Math.min(8, questions.length > G.FM.questions ? questions.length - G.FM.questions : questions.length));
 
   // ---- the lobby form ----
   const names = (text) => text.split(/[\n,]+/).map((n) => n.replace(/\s+/g, ' ').trim().slice(0, 16)).filter(Boolean);
@@ -71,7 +81,7 @@
     }
     if (a.name.toLowerCase() === b.name.toLowerCase()) return toast('Give the teams different names');
     if (!questions.length) return toast('No questions loaded yet');
-    act((s) => { G.setup(s, a, b, Math.min(form.rounds, questions.length)); });
+    act((s) => { G.setup(s, a, b, Math.min(form.rounds, maxRounds())); });
   }
 
   // ---- pieces ----
@@ -81,7 +91,7 @@
   const dot = (teamId, player) => { const p = phoneOf(teamId, player); return `<i class="dot ${p ? (p.online ? 'on' : 'off') : ''}"></i>`; };
 
   function header() {
-    const round = state.round && state.phase !== 'final' ? `Round ${state.round} of ${state.rounds} · ×${G.multiplier(state.round, state.rounds)}` : 'Relative Rumble';
+    const round = state.phase.startsWith('fm') ? 'Fast Money' : state.round && state.phase !== 'final' ? `Round ${state.round} of ${state.rounds} · ×${G.multiplier(state.round, state.rounds)}` : 'Relative Rumble';
     return `<header><span class="conn ${conn === 'connected' ? 'ok' : 'bad'}"></span><b>${round}</b><span class="${tvs ? '' : 'warn'}">${tvs ? 'TV on' : 'No TV'}</span>
       ${btn('undo', 'Undo', 'small', history.length ? '' : 'disabled')}${btn('panel', 'Menu', 'small', 'data-id="menu"')}</header>
       ${state.teams.length ? `<div class="scores">${state.teams.map((t) => `<div style="--tc:${t.color}"><span>${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}</div>` : ''}`;
@@ -105,7 +115,7 @@
     const s = state;
     switch (s.phase) {
       case 'lobby': {
-        const max = Math.max(1, questions.length);
+        const max = maxRounds();
         const rounds = Math.min(form.rounds, max);
         const field = (k, label, ph, area) => `<label>${label}${area ? `<textarea data-f="${k}" rows="3" placeholder="${ph}">${esc(form[k])}</textarea>` : `<input data-f="${k}" maxlength="18" placeholder="${ph}" value="${esc(form[k])}">`}</label>`;
         return `<h1>Set up the teams</h1>
@@ -158,11 +168,52 @@
       case 'final': {
         const top = G.leaders(s), more = questions.some((q) => !s.asked.includes(q.id));
         return top.length > 1 ? `<h1>It's a tie!</h1>${more ? btn('tiebreak', 'Play a tiebreaker round', 'primary') : '<p>There are no questions left for a tiebreaker, so you can call it a draw.</p>'}${btn('newGame', 'New game')}`
-          : `<div class="turn" style="--tc:${top[0].color}"><b>${esc(top[0].name)}</b><span>wins the rumble!</span></div>${btn('newGame', 'New game', 'primary')}`;
+          : `<div class="turn" style="--tc:${top[0].color}"><b>${esc(top[0].name)}</b><span>wins the rumble!</span></div>
+            ${unasked().length >= G.FM.questions ? `<p>Two of their players can now go for ${G.FM.target} points in Fast Money.</p>${btn('fmStart', 'Play Fast Money', 'primary')}${btn('newGame', 'New game')}`
+              : `<p>Fast Money needs ${G.FM.questions} questions that haven't come up tonight, and there are only ${unasked().length}.</p>${btn('newGame', 'New game', 'primary')}`}`;
       }
+      case 'fmReady': case 'fmPlay': case 'fmReview': case 'fmEnd': return fastMoney();
     }
     return '';
   }
+
+  function fastMoney() {
+    const s = state, f = s.fm, t = T(f.teamId), me = esc(G.fmPlayer(s, f.turn)), total = G.fmTotal(s);
+    const banner = (big, small) => `<div class="turn" style="--tc:${t.color}"><b>${big}</b><span>${small}</span></div>`;
+    // the answers to question i, for judging it
+    const choices = (a, i) => `<div class="answers">${f.qs[i].answers.map((x, k) => {
+      const taken = G.fmTaken(s, i, k);
+      return `<button data-a="${a}" data-id="${k}" class="${taken ? 'taken' : ''}"><span>${esc(x.text)}${taken ? ' (already said)' : ''}</span><b>${x.points}</b></button>`;
+    }).join('')}</div>`;
+    if (s.phase === 'fmReady') {
+      const picker = (slot, label) => `<div class="pickup" style="--tc:${t.color}"><b class="tname">${label}</b><div class="chips">${t.players.map((p, i) =>
+        `<button data-a="fmPick" data-id="${slot}" data-i="${i}" class="${f.who[slot] === i ? 'on' : ''}" ${f.turn && t.players.length > 1 && f.who[0] === i ? 'disabled' : ''}>${esc(p)}</button>`).join('')}</div></div>`;
+      const out = esc(G.fmPlayer(s, 1));
+      return `<h1>Fast Money</h1>${f.turn ? `${picker(1, 'Second player')}<p>Bring ${out} back in. The first answers are covered up on the TV. If ${out} repeats one, ask for another.</p>`
+        : `${picker(0, 'First player')}${picker(1, 'Second player')}<p><b>Send ${out} out of the room</b> so they can't hear the answers.</p>`}
+        <p>Read each question aloud and tap what they say. You can correct anything before it's revealed.</p>
+        ${btn('fmGo', `Start the ${G.FM.seconds[f.turn]} seconds`, 'primary')}`;
+    }
+    if (s.phase === 'fmPlay') {
+      const left = f.given[f.turn].filter((g) => !g).length;
+      return `<div class="fmhead"><b data-clock>${clockLeft()}</b><span>${me} · question ${f.at + 1} of ${G.FM.questions}</span></div>
+        <div class="qbox">${esc(f.qs[f.at].question)}</div>${choices('fmAnswer', f.at)}
+        <div class="row">${btn('fmAnswer', 'Not on the board', 'danger', 'data-id="-1"')}${btn('fmPass', 'Pass', '', left > 1 ? '' : 'disabled')}</div>`;
+    }
+    if (s.phase === 'fmReview') {
+      const n = f.shown[f.turn], done = n >= G.FM.questions;
+      const rows = f.qs.map((q, i) => {
+        const r = G.fmResult(s, f.turn, i);
+        return `<button data-a="fmOpen" data-id="${i}" class="${i < n ? 'open' : ''}" ${i < n ? 'disabled' : ''}><span><small>${esc(q.question)}</small>${esc(r.text)}</span><b>${r.points}</b></button>
+          ${fixing === i && i >= n ? `<div class="fix">${choices('fmFix', i)}<div class="row">${btn('fmFix', 'Not on the board', 'danger', 'data-id="-1"')}${btn('fmFix', 'No answer', '', 'data-id="none"')}</div></div>` : ''}`;
+      }).join('');
+      return `${banner(`${total} points`, `${me}'s answers${f.turn || !done ? '' : `. ${esc(G.fmPlayer(s, 1))} needs ${Math.max(0, G.FM.target - total)}`}`)}
+        ${done ? '' : '<p>Tap an answer to correct it before you reveal it.</p>'}<div class="answers">${rows}</div>
+        ${done ? btn('fmNext', f.turn ? 'Show the result' : 'On to the second player', 'primary') : btn('fmReveal', `Reveal answer ${n + 1}`, 'primary')}`;
+    }
+    return `${banner(`${total} points`, total >= G.FM.target ? `${esc(t.name)} won Fast Money!` : `${G.FM.target - total} short of ${G.FM.target}`)}${btn('newGame', 'New game', 'primary')}`;
+  }
+  const clockLeft = () => Math.max(0, Math.ceil((state.fm.endsAt - net.now()) / 1000));
 
   function sheet() {
     if (!panel) return '';
@@ -196,13 +247,13 @@
   const A = {
     undo,
     panel: (id) => { panel = id || null; confirming = false; render(); },
-    rounds: (d) => { form.rounds = Math.max(1, Math.min(questions.length, Math.min(form.rounds, questions.length) + Number(d))); save(LS.form, form); render(); },
+    rounds: (d) => { form.rounds = Math.max(1, Math.min(maxRounds(), Math.min(form.rounds, maxRounds()) + Number(d))); save(LS.form, form); render(); },
     makeTeams,
     intro: () => { const q = pick(); if (q) act((s) => G.intro(s, q)); else toast('No questions left'); },
     tiebreak: () => { const q = pick(); if (q) act((s) => G.tiebreak(s, q)); },
     swap: () => { const q = pick(); if (q) act((s) => G.setQuestion(s, q)); },
     up: (id, i) => act((s) => G.setFaceoffPlayer(s, id, Number(i))),
-    ask: () => { act((s) => G.ask(s, now())); markUsed(); },
+    ask: () => { act((s) => G.ask(s, now())); markUsed(state.q.id); },
     buzzed: (id) => act((s) => G.buzzed(s, id), { undoable: false }),
     reopen: () => act((s) => G.reopenBuzzers(s, now()), { undoable: false }),
     hit: (i) => act((s) => G.hit(s, Number(i))),
@@ -211,6 +262,24 @@
     pass: () => act((s) => G.choose(s, false)),
     reveal: () => act((s) => G.revealNext(s)),
     finish: () => act((s) => G.finish(s)),
+    fmStart: () => act((s) => G.fmStart(s, pickFive())),
+    fmPick: (slot, i) => act((s) => G.fmPick(s, Number(slot), Number(i))),
+    fmGo: () => { fixing = null; act((s) => G.fmGo(s, now())); markUsed(...state.fm.qs.map((q) => q.id)); },
+    fmAnswer: (i) => {
+      if (G.fmTaken(state, state.fm.at, Number(i))) return repeated();
+      act((s) => G.fmAnswer(s, Number(i)));
+    },
+    fmPass: () => act((s) => G.fmAnswer(s, null)),
+    fmOpen: (i) => { fixing = fixing === Number(i) ? null : Number(i); render(); },
+    fmFix: (i) => {
+      const idx = i === 'none' ? null : Number(i), at = fixing;
+      if (idx !== null && G.fmTaken(state, at, idx)) return repeated();
+      fixing = null;
+      act((s) => G.fmFix(s, at, idx));
+      render();
+    },
+    fmReveal: () => { fixing = null; act((s) => G.fmReveal(s)); },
+    fmNext: () => act((s) => G.fmNext(s)),
     adjust: (id, d) => act((s) => { G.team(s, id).score += Number(d); }),
     kick: (id, i, player) => net.send({ type: 'remove_player', teamId: id, player }),
     tvMode: (mode) => act((s) => { s.tvMode = mode; }, { undoable: false }),
@@ -221,9 +290,20 @@
       publish({ ...G.freshState(), tvMode: state.tvMode });
     },
   };
+  function repeated() {
+    net.send({ type: 'fx', fx: 'repeat' });
+    toast(`${G.fmPlayer(state, 0)} already said that. Ask for another`);
+  }
+  // the Fast Money clock; when it runs out the turn ends by itself
+  setInterval(() => {
+    if (state.phase !== 'fmPlay') return;
+    const el = document.querySelector('[data-clock]');
+    if (el) el.textContent = clockLeft();
+    if (net.now() >= state.fm.endsAt) act((s) => G.fmTime(s), { undoable: false });
+  }, 200);
   // For a moment after a move, other taps are ignored, so an accidental double tap
   // can't hit the next screen's button or count two strikes.
-  const STEPS = new Set(['makeTeams', 'intro', 'tiebreak', 'ask', 'buzzed', 'hit', 'miss', 'play', 'pass', 'reveal', 'finish', 'undo']);
+  const STEPS = new Set(['makeTeams', 'intro', 'tiebreak', 'ask', 'buzzed', 'hit', 'miss', 'play', 'pass', 'reveal', 'finish', 'undo', 'fmStart', 'fmGo', 'fmAnswer', 'fmPass', 'fmReveal', 'fmNext']);
   let lastStep = 0;
   app.addEventListener('click', (e) => {
     const b = e.target.closest('[data-a]');

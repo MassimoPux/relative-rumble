@@ -13,7 +13,8 @@
       gameId: Math.random().toString(36).slice(2, 10),
       version: 1,
       at: 0, // server time of the last change; the newest game wins when a phone reconnects
-      phase: 'lobby', // lobby, teams, intro, faceoff, choice, play, steal, result, final
+      phase: 'lobby', // lobby, teams, intro, faceoff, choice, play, steal, result, final,
+      // then Fast Money: fmReady, fmPlay, fmReview, fmEnd
       teams: [], // { id, name, color, players, score, up }; `up` = whose turn it is for the face-off
       round: 0,
       rounds: 3,
@@ -26,6 +27,7 @@
       speaker: 0, // counts turns while a team plays the board
       fo: null, // face-off: { first, openAt, tries: [{ teamId, idx }], winner }
       tvMode: 'auto', // 'auto', 'high' or 'low' (no movement or shadows, for old smart TVs)
+      fm: null, // Fast Money, see fmStart
       result: null, // { teamId, pts, stole }
     };
   }
@@ -190,6 +192,100 @@
     return intro(s, q);
   }
 
+  // ---- Fast Money ----
+  // Two players from the winning team each answer the same five questions against the
+  // clock. Together they need 200 points, and the second can't repeat the first's answers.
+  const FM = { questions: 5, seconds: [20, 25], target: 200 };
+
+  function fmStart(s, qs) {
+    if (s.phase !== 'final' || leaders(s).length > 1 || qs.length !== FM.questions) return false;
+    const t = leaders(s)[0];
+    const blank = () => qs.map(() => null);
+    s.fm = {
+      teamId: t.id,
+      who: [0, 1 % t.players.length], // which players, first and second
+      qs: qs.map((q) => ({ id: q.id, question: q.question, answers: q.answers })),
+      turn: 0,
+      given: [blank(), blank()], // per player: null = nothing said, else { idx }, -1 = not on the board
+      at: 0, // question being asked
+      seen: 0, // how many questions have been read out this turn
+      endsAt: 0,
+      shown: [0, 0], // how many answers have been revealed
+    };
+    qs.forEach((q) => s.asked.push(q.id));
+    s.phase = 'fmReady';
+  }
+  const fmPlayer = (s, slot) => team(s, s.fm.teamId).players[s.fm.who[slot]];
+  function fmPick(s, slot, idx) {
+    const f = s.fm;
+    if (s.phase !== 'fmReady' || slot < f.turn || team(s, f.teamId).players[idx] === undefined) return false;
+    if (f.who[1 - slot] === idx) {
+      if (f.turn) return false; // the first player can't go twice
+      f.who[1 - slot] = f.who[slot];
+    }
+    f.who[slot] = idx;
+  }
+  function fmGo(s, now) {
+    if (s.phase !== 'fmReady') return false;
+    s.fm.at = 0;
+    s.fm.seen = 1;
+    s.fm.endsAt = now + FM.seconds[s.fm.turn] * 1000;
+    s.phase = 'fmPlay';
+  }
+  // the first player already said this one
+  function fmTaken(s, i, idx) {
+    const first = s.fm.given[0][i];
+    return s.fm.turn === 1 && idx >= 0 && !!first && first.idx === idx;
+  }
+  // idx: an answer, -1 for one that isn't on the board, or null to pass and come back later
+  function fmAnswer(s, idx) {
+    const f = s.fm;
+    if (s.phase !== 'fmPlay') return false;
+    if (idx !== null) {
+      if (fmTaken(s, f.at, idx)) return false;
+      f.given[f.turn][f.at] = { idx: idx };
+    }
+    for (let k = 1; k <= FM.questions; k++) {
+      const i = (f.at + k) % FM.questions;
+      if (!f.given[f.turn][i]) { f.at = i; f.seen = Math.max(f.seen, i + 1); return undefined; }
+    }
+    s.phase = 'fmReview';
+    return undefined;
+  }
+  function fmTime(s) {
+    if (s.phase !== 'fmPlay') return false;
+    s.phase = 'fmReview';
+  }
+  // the host changes a judgement before it is revealed
+  function fmFix(s, i, idx) {
+    const f = s.fm;
+    if (s.phase !== 'fmReview' || i < f.shown[f.turn] || (idx !== null && fmTaken(s, i, idx))) return false;
+    f.given[f.turn][i] = idx === null ? null : { idx: idx };
+  }
+  function fmReveal(s) {
+    const f = s.fm;
+    if (s.phase !== 'fmReview' || f.shown[f.turn] >= FM.questions) return false;
+    f.shown[f.turn]++;
+  }
+  // on to the second player, or to the result
+  function fmNext(s) {
+    const f = s.fm;
+    if (s.phase !== 'fmReview' || f.shown[f.turn] < FM.questions) return false;
+    if (f.turn) { s.phase = 'fmEnd'; return undefined; }
+    f.turn = 1;
+    s.phase = 'fmReady';
+    return undefined;
+  }
+  function fmResult(s, slot, i) {
+    const g = s.fm.given[slot][i], a = g && s.fm.qs[i].answers[g.idx];
+    return { text: a ? a.text : g ? 'Not on the board' : 'No answer', points: a ? a.points : 0 };
+  }
+  function fmTotal(s) {
+    let n = 0;
+    s.fm.shown.forEach((count, slot) => { for (let i = 0; i < count; i++) n += fmResult(s, slot, i).points; });
+    return n;
+  }
+
   // Buzzes belong to one opening of the buzzers in one round of one game.
   function buzzKey(s) {
     if (!s || s.phase !== 'faceoff' || !s.fo || s.fo.first) return null;
@@ -199,5 +295,6 @@
   return {
     COLORS, MAX_STRIKES, freshState, other, team, multiplier, setup, intro, setQuestion, faceoffPlayer, setFaceoffPlayer, ask, buzzed,
     reopenBuzzers, faceoffTurn, hit, miss, choose, speakerName, revealNext, leaders, finish, tiebreak, buzzKey,
+    FM, fmStart, fmPlayer, fmPick, fmGo, fmTaken, fmAnswer, fmTime, fmFix, fmReveal, fmNext, fmResult, fmTotal,
   };
 });

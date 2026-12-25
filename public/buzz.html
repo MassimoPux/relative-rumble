@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c3b38">
+  <title>Buzzer · Relative Rumble</title>
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/phone.css">
+</head>
+<body>
+  <div id="status"></div>
+  <main id="wait"><h1 class="logo">Relative<br>Rumble</h1><p class="center">Hang tight! The host is getting the teams ready.</p></main>
+  <main id="join" hidden>
+    <h1>Who are you?</h1>
+    <p id="hint">Tap your name</p>
+    <div id="teams"></div>
+  </main>
+  <main id="play" hidden>
+    <div id="me"><div><b id="my-name"></b><span id="my-team"></span></div><button id="change">Not me</button></div>
+    <button id="buzzer"><span id="big"></span><small id="small"></small></button>
+  </main>
+  <script src="/js/net.js"></script>
+  <script src="/js/buzz.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# Relative Rumble questions, one per line:
+#   Question | Answer:points | Answer:points | ...
+# 2 to 8 answers each. They are sorted by points for you. Lines starting with # are ignored.
+# The points are estimates of what 100 people would say, not real survey results.
+
+Name something people often forget to pack for a holiday | Toothbrush:31 | Phone charger:27 | Underwear or socks:13 | Sunscreen:9 | Swimmers:7 | Medication:5
+Give a reason you'd leave a party early | Tired:34 | Bored:22 | Work in the morning:15 | Don't know anyone:11 | Kids or babysitter:8 | Drank too much:4
+Name something a relative always does at Christmas lunch | Falls asleep:29 | Starts an argument:24 | Drinks too much:19 | Overeats:12 | Tells embarrassing stories:8

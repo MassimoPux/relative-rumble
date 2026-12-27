@@ -43,8 +43,10 @@
   function drawEditor() {
     $('question').value = draft.question;
     $('editing').textContent = draft.editing ? 'Edit question' : 'New question';
-    $('save').textContent = draft.editing ? 'Save changes' : 'Save question';
+    $('save').textContent = draft.check ? 'Save and go to the next one' : draft.editing ? 'Save changes' : 'Save question';
     $('clear').textContent = draft.editing ? 'Cancel editing' : 'Clear';
+    $('start').hidden = !!draft.check;
+    $('skip').hidden = !draft.check || mine.filter((q) => q.check).length < 2;
     $('problem').textContent = '';
     drawAnswers();
   }
@@ -69,9 +71,13 @@
   function drawList() {
     $('count').textContent = mine.length ? `My questions (${mine.length})` : 'My questions';
     $('copy').disabled = !mine.length;
-    $('list').innerHTML = mine.length ? mine.map((q, i) => `<section class="sheet saved"><h3>${esc(q.question)}</h3>
+    // questions that came with made-up points are marked until someone has saved them
+    const todo = mine.filter((q) => q.check).length, open = mine.length <= 4 ? 'open' : '';
+    $('todo').hidden = !todo;
+    $('todo').querySelector('span').textContent = `${todo} ${todo === 1 ? 'question has' : 'questions have'} starting points for you to check.`;
+    $('list').innerHTML = mine.length ? mine.map((q, i) => `<details class="sheet saved" ${open}><summary><span>${esc(q.question)}</span>${q.check ? '<em>To check</em>' : ''}</summary>
       <ol>${q.answers.map((a) => `<li><span>${esc(a.text)}</span><b>${a.points}</b></li>`).join('')}</ol>
-      <div class="tools"><button class="quiet" data-a="edit" data-i="${i}">Edit</button><button class="quiet" data-a="remove" data-i="${i}">Delete</button></div></section>`).join('')
+      <div class="tools"><button class="quiet" data-a="edit" data-i="${i}">Edit</button><button class="quiet" data-a="remove" data-i="${i}">Delete</button></div></details>`).join('')
       : '<p class="note empty">Nothing saved yet. Questions you save will be listed here.</p>';
   }
   function setMine(next) {
@@ -87,6 +93,12 @@
     $('toast').className = 'show';
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { $('toast').className = ''; }, 2600);
+  }
+
+  // the next question after `at` that still has its starting points, going round to the top
+  function nextToCheck(at) {
+    const after = mine.findIndex((q, i) => i > at && q.check);
+    return after >= 0 ? after : mine.findIndex((q, i) => i !== at && q.check);
   }
 
   const A = {
@@ -111,21 +123,27 @@
       if (typeof q === 'string') { $('problem').textContent = q; return; }
       const at = mine.findIndex((x) => x.id === draft.editing);
       setMine(at >= 0 ? mine.map((x, i) => (i === at ? q : x)) : [q, ...mine]);
+      const next = draft.check ? nextToCheck(at) : -1, left = mine.filter((x) => x.check).length;
+      if (next >= 0) return A.edit(next, 0, null, `Saved. ${left} to go`);
+      const last = draft.check;
       draft = blank();
       drawEditor();
-      if (savesWork) toast('Saved');
+      if (savesWork) toast(last ? 'Saved. That was the last one' : 'Saved');
       window.scrollTo(0, 0);
     },
     clear() { draft = blank(); drawEditor(); },
-    edit(i) {
+    check() { A.edit(nextToCheck(-1)); },
+    skip() { A.edit(nextToCheck(mine.findIndex((x) => x.id === draft.editing))); },
+    edit(i, by, b, note) {
       const q = mine[i];
-      draft = { question: q.question, answers: q.answers.map((a) => ({ ...a })), editing: q.id };
+      draft = { question: q.question, answers: q.answers.map((a) => ({ ...a })), editing: q.id, check: !!q.check };
       drawEditor();
+      if (note && savesWork) toast(note);
       window.scrollTo(0, 0);
     },
     remove(i, by, b) {
       if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; b.classList.add('warn'); return; }
-      if (draft.editing === mine[i].id) draft.editing = null;
+      if (draft.editing === mine[i].id) { draft.editing = null; draft.check = false; }
       setMine(mine.filter((_, k) => k !== i));
       drawEditor();
     },
@@ -170,6 +188,13 @@
   $('where').textContent = onSite
     ? 'Your questions are saved on this device, and the host page here uses them. To host from another device, copy them and paste them into this page there.'
     : "Your questions are saved in this browser only. To play them, tap Copy, then open /questions on your game's site and paste them there.";
+  // Ready-made questions, on the standalone copy only. They are added once, so deleting one sticks.
+  if (window.STARTERS && !load('rr_starters')) {
+    const have = new Set(mine.map((q) => q.id.toLowerCase()));
+    mine = mine.concat(Q.parseQuestions(window.STARTERS).questions.filter((q) => !have.has(q.id.toLowerCase())).map((q) => ({ ...q, check: true })));
+    save(LS.mine, mine);
+    save('rr_starters', 1);
+  }
   drawEditor();
   drawList();
 })();

@@ -13,6 +13,7 @@
   <div class="cloth"><h1>Question maker</h1></div>
   <main>
     <section class="sheet">
+      <div id="todo" hidden><span></span><button id="start" class="quiet" data-a="check">Check them one by one</button></div>
       <h2 id="editing">New question</h2>
       <textarea id="question" rows="2" maxlength="110" aria-label="Question" placeholder="Name something you'd find in Nan's fridge"></textarea>
       <p class="note">Points are how many people out of 100 gave that answer.</p>
@@ -21,12 +22,12 @@
       <div class="total" id="total"><span></span><div class="bar"><i></i></div></div>
       <p id="problem" role="status"></p>
       <button class="primary" data-a="save" id="save">Save question</button>
-      <div class="end"><button class="quiet" data-a="clear" id="clear">Clear</button></div>
+      <div class="end"><button class="quiet" data-a="skip" id="skip" hidden>Skip for now</button><button class="quiet" data-a="clear" id="clear">Clear</button></div>
     </section>
     <div class="side">
       <h2 id="count"></h2>
       <div id="list"></div>
-      <details>
+      <details class="move">
         <summary>Copy or paste questions</summary>
         <p class="note" id="where"></p>
         <button class="quiet" data-a="copy" id="copy">Copy all my questions</button>

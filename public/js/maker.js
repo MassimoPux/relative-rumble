@@ -188,12 +188,14 @@
   $('where').textContent = onSite
     ? 'Your questions are saved on this device, and the host page here uses them. To host from another device, copy them and paste them into this page there.'
     : "Your questions are saved in this browser only. To play them, tap Copy, then open /questions on your game's site and paste them there.";
-  // Ready-made questions, on the standalone copy only. They are added once, so deleting one sticks.
-  if (window.STARTERS && !load('rr_starters')) {
+  // Ready-made questions, on the standalone copy only, in batches. rr_starters counts the
+  // batches already added, so one that has been deleted or reworded doesn't come back.
+  const batches = window.STARTERS || [], added = load('rr_starters') || 0;
+  if (added < batches.length) {
     const have = new Set(mine.map((q) => q.id.toLowerCase()));
-    mine = mine.concat(Q.parseQuestions(window.STARTERS).questions.filter((q) => !have.has(q.id.toLowerCase())).map((q) => ({ ...q, check: true })));
+    mine = mine.concat(Q.parseQuestions(batches.slice(added).join('\n')).questions.filter((q) => !have.has(q.id.toLowerCase())).map((q) => ({ ...q, check: true })));
     save(LS.mine, mine);
-    save('rr_starters', 1);
+    save('rr_starters', batches.length);
   }
   drawEditor();
   drawList();

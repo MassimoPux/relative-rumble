@@ -1,0 +1,78 @@
+/* The question maker: a menu card on the gingham tablecloth */
+:root { color-scheme: light; --paper: #f7f3e9; --card: #fff; --ink: #2b2a33; --soft: #66707a; --line: #e4ddcd; --red: #b8352a; --gold: #f0c04a; --blue: #235a86; --script: "Playball", "Brush Script MT", cursive; }
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 500 18px/1.4 "Alegreya Sans", system-ui, sans-serif; font-variant-numeric: lining-nums tabular-nums; }
+h1, h2, p, ol { margin: 0; }
+button, input, textarea { font: inherit; font-variant-numeric: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: .35; cursor: default; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+::placeholder { color: #a39d92; opacity: 1; }
+
+/* tablecloth and title */
+.cloth { height: calc(150px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); display: flex; align-items: center; justify-content: center; background: #8fbad3 url(/img/gingham.svg) center top / 60px; }
+h1 { margin-bottom: 26px; padding: 8px 30px 12px; background: var(--card); color: var(--red); border: 5px double var(--red); font: 400 38px/1.1 var(--script); }
+main { max-width: 1120px; margin: -34px auto 0; padding: 0 16px calc(48px + env(safe-area-inset-bottom)); display: grid; gap: 40px; align-items: start; }
+.sheet { padding: 24px 22px; background: var(--card); border-radius: 14px; box-shadow: 0 2px 14px rgba(43, 42, 51, .12); }
+h2 { font: 400 30px/1.1 var(--script); }
+.note { color: var(--soft); font-size: 16px; }
+
+/* the question */
+#question { display: block; width: 100%; margin-top: 8px; padding: 12px 14px; resize: none; background: var(--paper); border: 0; border-radius: 10px; font-size: 21px; font-weight: 800; line-height: 1.25; }
+.sheet > .note { margin: 18px 0 0; }
+
+/* answers: name on top, points below; all on one line when there is room */
+.answer { display: grid; grid-template-columns: 26px 1fr 44px; align-items: center; padding: 8px 0 14px; border-bottom: 1px solid var(--line); }
+.rank { color: var(--red); font-weight: 800; }
+.text { height: 46px; padding: 0; background: none; border: 0; font-size: 18px; font-weight: 800; text-overflow: ellipsis; }
+.drop { width: 44px; height: 44px; padding: 0; background: none; border: 0; border-radius: 50%; color: var(--soft); font: 400 24px/1 system-ui, sans-serif; }
+.points { grid-column: 2 / -1; display: flex; align-items: center; gap: 16px; }
+.bar { flex: 1; height: 8px; overflow: hidden; background: #efe9db; border-radius: 4px; }
+.bar i { display: block; width: 0; height: 100%; background: var(--gold); border-radius: 4px; transition: width .2s; }
+.pill { flex: none; display: flex; background: var(--paper); border-radius: 23px; }
+.pill button { width: 46px; height: 46px; padding: 0; background: none; border: 0; border-radius: 50%; color: var(--blue); font: 500 24px/1 system-ui, sans-serif; }
+.num { width: 44px; height: 46px; padding: 0; background: none; border: 0; text-align: center; font-size: 21px; font-weight: 800; }
+@media (hover: hover) { .drop:hover:enabled, .pill button:hover, .quiet:hover { background: #ebe4d4; } .primary:hover { background: #f6cd63; } }
+
+/* buttons: one that matters, the rest quiet */
+.quiet { min-height: 46px; padding: 8px 16px; background: none; border: 0; border-radius: 23px; color: var(--blue); font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.quiet.warn { background: var(--red); color: #fff; }
+.primary { display: block; width: 100%; min-height: 56px; background: var(--gold); border: 0; border-radius: 28px; font-size: 20px; font-weight: 800; }
+.tools { display: flex; flex-wrap: wrap; justify-content: space-between; margin: 8px -16px 18px; }
+.total { font-weight: 800; }
+.total .bar { margin-top: 8px; }
+.over { color: var(--red); }
+.over i { background: var(--red); }
+#problem { min-height: 25px; margin: 10px 0; color: var(--red); font-weight: 800; }
+.end { margin-top: 6px; text-align: center; }
+
+/* saved questions, set like a menu */
+.saved { margin-top: 16px; padding-bottom: 10px; }
+.saved h3 { margin: 0 0 12px; font-size: 20px; line-height: 1.25; }
+.saved ol { padding: 0; list-style: none; }
+.saved li { display: flex; align-items: baseline; padding: 4px 0; }
+.saved li::before { content: ""; order: 1; flex: 1; min-width: 20px; margin: 0 8px; border-bottom: 2px dotted #cfc6b2; }
+.saved b { order: 2; color: var(--red); font-weight: 800; }
+.saved .tools { justify-content: flex-start; margin: 8px -16px 0; }
+.empty { margin-top: 10px; }
+
+details { margin-top: 28px; border-top: 1px solid var(--line); }
+summary { padding: 14px 0; color: var(--blue); font-weight: 800; cursor: pointer; }
+details .quiet { padding: 8px 0; }
+#paste { display: block; width: 100%; margin-top: 6px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; font-size: 16px; }
+#toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 9; width: max-content; max-width: 88vw; padding: 12px 22px; background: var(--ink); color: #fff; border-radius: 24px; font-weight: 800; text-align: center; opacity: 0; transform: translate(-50%, 16px); transition: .2s; pointer-events: none; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (min-width: 560px) {
+  .sheet { padding: 30px 32px; }
+  h1 { font-size: 46px; padding: 8px 44px 14px; }
+  /* the bar doubles as the line under the row */
+  .answer { position: relative; grid-template-columns: 26px 1fr 136px 44px; column-gap: 4px; padding: 8px 0 12px; border: 0; }
+  .answer .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; }
+  .drop { order: 3; }
+  .points { grid-column: auto; }
+}
+@media (max-width: 859px) { main { max-width: 640px; } }
+@media (min-width: 860px) { main { grid-template-columns: 1.25fr 1fr; } .side { padding-top: 58px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

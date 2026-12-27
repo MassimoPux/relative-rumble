@@ -7,61 +7,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#235a86">
   <link rel="stylesheet" href="/css/fonts.css">
-  <link rel="stylesheet" href="/css/phone.css">
-  <style>
-    :root { color-scheme: light; }
-    .card { margin: 12px 0 28px; padding: 16px 14px; background: #fff; border-top: 8px solid var(--red); border-radius: 10px; }
-    .card label { color: var(--ink); font-weight: 800; }
-    #question { font-size: 1.3rem; font-weight: 800; resize: vertical; }
-    .answer { margin: 12px 0; padding: 10px; background: var(--bg); border-radius: 10px; }
-    .line { display: flex; align-items: center; gap: 8px; }
-    .line + .line { margin-top: 8px; }
-    .line input { margin: 0; min-width: 0; }
-    .line .text { flex: 1; font-weight: 800; }
-    .line .num { flex: none; width: 74px; padding: 8px 4px; text-align: center; font-size: 1.3rem; font-weight: 800; color: var(--red); }
-    .line button { flex: none; width: 46px; height: 46px; font-size: 1.4rem; font-weight: 800; line-height: 1; background: var(--panel); border: 0; border-radius: 8px; }
-    .line .drop { background: none; color: var(--muted); }
-    .bar { flex: 1; height: 14px; overflow: hidden; background: #fff; border-radius: 7px; }
-    .bar i { display: block; height: 100%; background: var(--mustard); }
-    .total { margin: 16px 0 4px; font-weight: 800; }
-    .total .bar { margin-top: 6px; background: var(--bg); }
-    .total.over { color: var(--red); }
-    .total.over i { background: var(--red); }
-    #problem { min-height: 1.3em; margin: 6px 0; color: var(--red); font-weight: 800; }
-    .saved { margin: 0 0 18px; padding-bottom: 6px; background: #fff; border-radius: 10px; }
-    .saved .qbox { margin: 0; }
-    .saved .survey { margin: 0; }
-    .saved .row { padding: 0 12px; }
-    #paste { font-size: 1rem; }
-    .quiet { color: var(--muted); }
-  </style>
+  <link rel="stylesheet" href="/css/maker.css">
 </head>
 <body>
+  <div class="cloth"><h1>Question maker</h1></div>
   <main>
-    <h1>Question maker</h1>
-    <section class="card">
-      <label for="question" id="editing">New question</label>
-      <textarea id="question" rows="2" maxlength="110" placeholder="Name something you'd find in Nan's fridge"></textarea>
-      <p class="quiet">Add 2 to 8 answers. Points are how many people out of 100 said it.</p>
+    <section class="sheet">
+      <h2 id="editing">New question</h2>
+      <textarea id="question" rows="2" maxlength="110" aria-label="Question" placeholder="Name something you'd find in Nan's fridge"></textarea>
+      <p class="note">Points are how many people out of 100 gave that answer.</p>
       <div id="answers"></div>
-      <button class="btn" data-a="add" id="add">Add another answer</button>
-      <button class="btn" data-a="suggest">Suggest points</button>
-      <p class="quiet">Suggest fills in the blank points, giving the most to the answers at the top.</p>
+      <div class="tools"><button class="quiet" data-a="add" id="add">+ Add answer</button><button class="quiet" data-a="suggest">Suggest points</button></div>
       <div class="total" id="total"><span></span><div class="bar"><i></i></div></div>
       <p id="problem" role="status"></p>
-      <button class="btn primary" data-a="save" id="save">Save question</button>
-      <button class="btn" data-a="clear" id="clear">Clear</button>
+      <button class="primary" data-a="save" id="save">Save question</button>
+      <div class="end"><button class="quiet" data-a="clear" id="clear">Clear</button></div>
     </section>
-    <h2 id="count"></h2>
-    <div id="list"></div>
-    <h2>Copy and paste</h2>
-    <p id="where"></p>
-    <button class="btn" data-a="copy" id="copy">Copy all my questions</button>
-    <label for="paste">Paste questions here, one per line</label>
-    <textarea id="paste" rows="4" placeholder="Question | Answer:40 | Answer:25"></textarea>
-    <button class="btn" data-a="import">Add pasted questions</button>
-    <p id="imported" role="status"></p>
-    <a class="btn" href="/host" id="host">Back to the host page</a>
+    <div class="side">
+      <h2 id="count"></h2>
+      <div id="list"></div>
+      <details>
+        <summary>Copy or paste questions</summary>
+        <p class="note" id="where"></p>
+        <button class="quiet" data-a="copy" id="copy">Copy all my questions</button>
+        <textarea id="paste" rows="4" aria-label="Paste questions, one per line" placeholder="Question | Answer:40 | Answer:25"></textarea>
+        <button class="quiet" data-a="import">Add pasted questions</button>
+        <p class="note" id="imported" role="status"></p>
+      </details>
+      <a class="quiet" href="/host" id="host">Back to the host page</a>
+    </div>
   </main>
   <div id="toast"></div>
   <script src="/js/questions.js"></script>

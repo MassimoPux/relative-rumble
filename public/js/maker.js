@@ -22,26 +22,27 @@
 
   // ---- the editor ----
   function drawAnswers() {
-    $('answers').innerHTML = draft.answers.map((a, i) => `<div class="answer">
-      <div class="line"><input class="text" id="text${i}" data-i="${i}" maxlength="32" aria-label="Answer ${i + 1}" placeholder="Answer ${i + 1}" value="${esc(a.text)}">
-        <button class="drop" data-a="drop" data-i="${i}" aria-label="Remove answer ${i + 1}" ${draft.answers.length <= 2 ? 'disabled' : ''}>×</button></div>
-      <div class="line"><button data-a="step" data-i="${i}" data-by="-1" aria-label="One point less">−</button>
-        <input class="num" id="num${i}" data-i="${i}" inputmode="numeric" maxlength="3" aria-label="Points for answer ${i + 1}" placeholder="0" value="${a.points || ''}">
-        <button data-a="step" data-i="${i}" data-by="1" aria-label="One point more">+</button><div class="bar"><i id="bar${i}"></i></div></div></div>`).join('');
+    $('answers').innerHTML = draft.answers.map((a, i) => `<div class="answer"><span class="rank">${i + 1}</span>
+      <input class="text" id="text${i}" data-i="${i}" maxlength="32" aria-label="Answer ${i + 1}" placeholder="Answer" value="${esc(a.text)}">
+      <button class="drop" data-a="drop" data-i="${i}" aria-label="Remove answer ${i + 1}" ${draft.answers.length <= 2 ? 'disabled' : ''}>×</button>
+      <div class="points"><div class="bar"><i id="bar${i}"></i></div>
+        <div class="pill"><button data-a="step" data-i="${i}" data-by="-1" aria-label="One point less">−</button>
+          <input class="num" id="num${i}" data-i="${i}" inputmode="numeric" maxlength="3" aria-label="Points for answer ${i + 1}" placeholder="0" value="${a.points || ''}">
+          <button data-a="step" data-i="${i}" data-by="1" aria-label="One point more">+</button></div></div></div>`).join('');
     drawTotals();
   }
   function drawTotals() {
     const n = sum();
     draft.answers.forEach((a, i) => { $(`bar${i}`).style.width = `${Math.min(100, a.points || 0)}%`; });
     $('total').className = `total${n > 100 ? ' over' : ''}`;
-    $('total').querySelector('span').textContent = n > 100 ? `${n} points: that's ${n - 100} too many` : `${n} of 100 points used`;
+    $('total').querySelector('span').textContent = n > 100 ? `${n} points: that's ${n - 100} too many` : `${n} of 100 points`;
     $('total').querySelector('i').style.width = `${Math.min(100, n)}%`;
     $('add').disabled = draft.answers.length >= Q.MAX_ANSWERS;
     save(LS.draft, draft);
   }
   function drawEditor() {
     $('question').value = draft.question;
-    $('editing').textContent = draft.editing ? 'Editing a saved question' : 'New question';
+    $('editing').textContent = draft.editing ? 'Edit question' : 'New question';
     $('save').textContent = draft.editing ? 'Save changes' : 'Save question';
     $('clear').textContent = draft.editing ? 'Cancel editing' : 'Clear';
     $('problem').textContent = '';
@@ -66,12 +67,12 @@
 
   // ---- saved questions ----
   function drawList() {
-    $('count').textContent = `My questions (${mine.length})`;
+    $('count').textContent = mine.length ? `My questions (${mine.length})` : 'My questions';
     $('copy').disabled = !mine.length;
-    $('list').innerHTML = mine.length ? mine.map((q, i) => `<section class="saved"><div class="qbox">${esc(q.question)}</div>
-      <ol class="survey">${q.answers.map((a) => `<li><span>${esc(a.text)}</span><b>${a.points}</b></li>`).join('')}</ol>
-      <div class="row"><button class="btn" data-a="edit" data-i="${i}">Edit</button><button class="btn" data-a="remove" data-i="${i}">Delete</button></div></section>`).join('')
-      : '<p>Nothing saved yet. Your questions will show up here.</p>';
+    $('list').innerHTML = mine.length ? mine.map((q, i) => `<section class="sheet saved"><h3>${esc(q.question)}</h3>
+      <ol>${q.answers.map((a) => `<li><span>${esc(a.text)}</span><b>${a.points}</b></li>`).join('')}</ol>
+      <div class="tools"><button class="quiet" data-a="edit" data-i="${i}">Edit</button><button class="quiet" data-a="remove" data-i="${i}">Delete</button></div></section>`).join('')
+      : '<p class="note empty">Nothing saved yet. Questions you save will be listed here.</p>';
   }
   function setMine(next) {
     mine = next;
@@ -123,7 +124,7 @@
       window.scrollTo(0, 0);
     },
     remove(i, by, b) {
-      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; b.classList.add('danger'); return; }
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; b.classList.add('warn'); return; }
       if (draft.editing === mine[i].id) draft.editing = null;
       setMine(mine.filter((_, k) => k !== i));
       drawEditor();

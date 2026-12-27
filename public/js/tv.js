@@ -51,23 +51,25 @@
   const logo = '<div class="logo"><span>Relative</span><span>Rumble</span></div>';
   const T = (id) => G.team(state, id);
 
-  function lobby() { return `<div class="mid"><div class="platter">${logo}</div><p class="ribbon">Lunch is served</p></div>`; }
+  function lobby() { return `<div class="mid"><div class="plate platter">${logo}</div><p class="ribbon">Lunch is served</p></div>`; }
 
+  // a line never ends on the &
+  const teamName = (t) => `<div class="nm"><h2>${esc(t.name.replace(/& /g, '&\u00a0'))}</h2></div>`;
   function teams() {
-    const side = (t) => `<div class="mat roster" style="--tc:${t.color}"><h2>${esc(t.name)}</h2><ul>${t.players.map((p) => `<li data-player="${esc(t.id + '|' + p)}">${esc(p)}</li>`).join('')}</ul></div>`;
-    return `<div class="lineup">${side(state.teams[0])}
-      <div class="scan"><img src="/buzz-qr.svg" alt=""><b>Scan for your buzzer</b><span>${esc(location.host)}/buzz</span></div>
+    const side = (t) => `<div class="team roster" style="--tc:${t.color}">${teamName(t)}<ul>${t.players.map((p) => `<li data-player="${esc(t.id + '|' + p)}">${esc(p)}</li>`).join('')}</ul></div>`;
+    return `<div class="sheet">${side(state.teams[0])}
+      <div class="scan"><h2>Scan for your buzzer</h2><img src="/buzz-qr.svg" alt=""><span>${esc(location.host)}/buzz</span></div>
       ${side(state.teams[1])}</div>`;
   }
 
   function intro() {
     const m = G.multiplier(state);
-    const p = (t) => {
+    const side = (t) => {
       const who = G.faceoffPlayer(state, t.id);
-      return `<div class="mat fighter" data-player="${esc(t.id + '|' + who)}" style="--tc:${t.color}"><div class="plate"><b>${esc(who)}</b></div><h2>${esc(t.name)} · ${t.score}</h2></div>`;
+      return `<div class="team" data-player="${esc(t.id + '|' + who)}" style="--tc:${t.color}"><div class="who"><b>${esc(who)}</b></div><h2>${esc(t.name)}</h2><em>${t.score}</em></div>`;
     };
-    return `<div class="mid"><div class="menu"><h1>Round ${state.round}</h1><p>${m === 3 ? 'Triple points' : m === 2 ? 'Double points' : 'Face-off'}</p></div>
-      <div class="versus">${p(state.teams[0])}<i>vs</i>${p(state.teams[1])}</div></div>`;
+    return `<div class="sheet duel">${side(state.teams[0])}${side(state.teams[1])}
+      <div class="roundcard"><h1>Round ${state.round}</h1><p>${m === 3 ? 'Triple points' : m === 2 ? 'Double points' : 'Face-off'}</p></div><div class="plate versus"><span>vs</span></div></div>`;
   }
 
   // answers sit under lids, up to four plates to a row
@@ -80,10 +82,11 @@
       for (let j = i; j < Math.min(n, i + per); j++) rows += card(j);
       rows += '</div>';
     }
-    const side = (t) => `<div class="mat side" data-side="${t.id}" style="--tc:${t.color}"><div class="nm"><h2>${esc(t.name)}</h2></div><div class="score"></div><p></p><div class="xs"></div></div>`;
-    return `<div class="question"><span>${esc(state.q.question)}</span></div>
-      <div class="arena">${side(state.teams[0])}<div class="board per${per}">${rows}</div>${side(state.teams[1])}</div>
-      <div class="foot"><div class="bankbox"><span>Bank</span><b></b></div><div class="say"></div></div>`;
+    const side = (t) => `<div class="team side" data-side="${t.id}" style="--tc:${t.color}">${teamName(t)}<div class="score"></div><p></p><div class="xs"></div></div>`;
+    return `<div class="sheet">${side(state.teams[0])}
+      <div class="table"><div class="question"><span>${esc(state.q.question)}</span></div><div class="board per${per}">${rows}</div>
+        <div class="foot"><div class="bankbox"><span>Bank</span><b></b></div><div class="say"></div></div></div>
+      ${side(state.teams[1])}</div>`;
   }
   // fill in the parts of the board that change, leaving the rest alone so flips animate
   function updateBoard() {
@@ -93,7 +96,7 @@
       if (s.open[i]) {
         el.querySelector('.dish span').textContent = a.text;
         el.querySelector('.plate b').textContent = a.points;
-        shrink(el.querySelector('.dish span'), 60);
+        shrink(el.querySelector('.dish span'), 52);
       }
       el.classList.toggle('open', s.open[i]);
     });
@@ -124,7 +127,7 @@
 
   function final() {
     const top = G.leaders(state), tie = top.length > 1;
-    return `<div class="mid"><div class="platter"><p>${tie ? 'After all that' : 'Winner of the rumble'}</p><div class="champ" style="color:${tie ? '#b8352a' : top[0].color}"><span>${tie ? "It's a tie!" : esc(top[0].name)}</span></div></div>
+    return `<div class="mid"><div class="plate platter"><p>${tie ? 'After all that' : 'Winner of the rumble'}</p><div class="champ" style="color:${tie ? '#b8352a' : top[0].color}"><span>${tie ? "It's a tie!" : esc(top[0].name)}</span></div></div>
       <div class="result">${state.teams.map((t) => `<div style="--tc:${t.color}"><span>${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}</div></div>`;
   }
 
@@ -132,12 +135,12 @@
   function fast() {
     const f = state.fm, m = G.multiplier(state);
     const cell = (slot, i) => `<div class="fmcell" data-cell="${slot}-${i}"><span></span><b></b><div class="cover">${i + 1}</div></div>`;
-    const name = (slot) => `<div data-name="${slot}" style="--tc:${G.fmTeam(state, slot).color}"></div>`;
-    const tot = (slot) => { const t = G.fmTeam(state, slot); return `<div class="tot" data-tot="${slot}" style="--tc:${t.color}"><div><span>${esc(t.name)}</span></div><b></b></div>`; };
-    return `<div class="fmtop"><div class="menu"><h1>Fast Money</h1></div><div class="plate clock"><b></b></div></div>
-      <div class="fmtable"><div class="fmrow fmnames"><div class="fmq">${m === 3 ? 'Triple points' : m === 2 ? 'Double points' : 'The final round'}</div>${name(0)}${name(1)}</div>
-      ${f.qs.map((q, i) => `<div class="fmrow" data-row="${i}"><div class="fmq"><span></span></div>${cell(0, i)}${cell(1, i)}</div>`).join('')}</div>
-      <div class="foot fmfoot">${tot(0)}<div class="say"></div>${tot(1)}</div>`;
+    const name = (slot) => `<div class="team" data-name="${slot}" style="--tc:${G.fmTeam(state, slot).color}"></div>`;
+    const tot = (slot) => { const t = G.fmTeam(state, slot); return `<div class="team tot" data-tot="${slot}" style="--tc:${t.color}"><div><span>${esc(t.name)}</span></div><b></b></div>`; };
+    return `<div class="sheet fast"><div class="fmtop"><h1>Fast Money</h1><p>${m === 3 ? 'Triple points' : m === 2 ? 'Double points' : 'The final round'}</p><div class="plate clock"><b></b></div></div>
+      <div class="fmrow fmhead"><div class="fmq"></div>${name(0)}${name(1)}</div>
+      ${f.qs.map((q, i) => `<div class="fmrow" data-row="${i}"><div class="fmq"><span></span></div>${cell(0, i)}${cell(1, i)}</div>`).join('')}
+      <div class="fmrow fmfoot"><div class="say"></div>${tot(0)}${tot(1)}</div></div>`;
   }
   let holdTimer = null;
   // `hold`: the newest answer is up but its points are still to come
@@ -149,7 +152,7 @@
       // no peeking at questions before they are read out
       const text = row.querySelector('.fmq span'), show = s.phase === 'fmReview' || (s.phase === 'fmPlay' && i < f.seen);
       text.textContent = show ? q.question : '';
-      if (show) shrink(text, 46);
+      if (show) shrink(text, 44);
       row.classList.toggle('now', s.phase === 'fmPlay' && f.at === i);
       [0, 1].forEach((slot) => {
         const el = row.querySelector(`[data-cell="${slot}-${i}"]`), r = G.fmResult(s, slot, i);
@@ -158,13 +161,13 @@
         el.classList.toggle('open', open);
         el.querySelector('span').textContent = open ? r.text : '';
         el.querySelector('b').textContent = open && !(hold && slot === f.turn && i === newest) ? r.points : '';
-        if (open) shrink(el.querySelector('span'), 52);
+        if (open) shrink(el.querySelector('span'), 48);
       });
     });
     [0, 1].forEach((slot) => {
       const el = screenEl.querySelector(`[data-name="${slot}"]`);
       el.textContent = G.fmPlayer(s, slot);
-      el.className = f.turn === slot ? 'on' : '';
+      el.classList.toggle('on', f.turn === slot);
     });
     const m = G.multiplier(s), held = hold ? G.fmResult(s, f.turn, newest).points : 0;
     const score = (slot) => G.standing(s, f.teams[slot]) - (slot === f.turn ? held * m : 0);
@@ -203,7 +206,7 @@
       if (el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.parentNode.clientHeight + 1) return;
     }
   }
-  const FIT = { '.question span': 84, '.nm h2': 58, '.roster h2': 74, '.fighter b': 96, '.fighter h2': 56, '.champ span': 170, '.card.open .dish span': 60 };
+  const FIT = { '.question span': 84, '.side h2': 54, '.roster h2': 72, '.who b': 170, '.duel h2': 68, '.champ span': 170, '.card.open .dish span': 52 };
   function fitText() {
     Object.keys(FIT).forEach((sel) => [].forEach.call(screenEl.querySelectorAll(sel), (el) => shrink(el, FIT[sel])));
   }

@@ -134,7 +134,7 @@
           <section class="corner" style="--tc:${G.COLORS[1]}">${field('b', 'Team name', 'Blue Team')}${field('bp', 'Players, in face-off order', 'Dan, Ella, Finn', true)}</section>
           <div class="stepper"><span>Rounds <small>${questions.length >= rounds + G.FM.questions ? 'then Fast Money decides it' : 'not enough questions for Fast Money'}</small></span>${btn('rounds', '−', 'small', `data-id="-1" ${rounds <= 1 ? 'disabled' : ''}`)}<b>${rounds}</b>${btn('rounds', '+', 'small', `data-id="1" ${rounds >= max ? 'disabled' : ''}`)}</div>
           ${mine.length ? `<h3>Questions</h3><div class="seg">${btn('source', `All ${mine.length + builtIn.filter((q) => !mine.some((m) => m.id.toLowerCase() === q.id.toLowerCase())).length}`, form.only ? '' : 'on', 'data-id=""')}${btn('source', `Only my ${mine.length}`, form.only ? 'on' : '', 'data-id="mine"')}</div>` : ''}
-          <a class="btn" href="/questions">${mine.length ? 'Add or edit my questions' : 'Make your own questions'}</a>
+          <a class="btn plain" href="/questions">${mine.length ? 'Add or edit my questions' : 'Make your own questions'}</a>
           ${btn('makeTeams', 'Make the teams', 'primary')}`;
       }
       case 'teams':
@@ -146,7 +146,7 @@
         return `<h1>Face-off</h1>${s.teams.map(faceoffPicker).join('')}
           <p class="secret">Only you can see this question:</p><div class="qbox">${esc(s.q.question)}</div>
           ${btn('ask', 'Show question and open buzzers', 'primary')}
-          ${btn('swap', 'Swap for another question', '', questions.some((q) => !s.asked.includes(q.id)) ? '' : 'disabled')}`;
+          ${btn('swap', 'Swap for another question', 'plain', questions.some((q) => !s.asked.includes(q.id)) ? '' : 'disabled')}`;
       case 'faceoff': {
         const turn = G.faceoffTurn(s);
         if (!turn) return `<h1>Waiting for a buzz…</h1>${board(false)}<p>Buzzers not working? Tap who was first:</p>
@@ -155,7 +155,7 @@
         const why = last ? (last.idx === null ? 'Any answer on the board wins it.' : `Needs to beat number ${last.idx + 1}.`) : (s.fo.tries.length ? 'Both missed, so the next players answer.' : 'Buzzed first!');
         return `<div class="turn" style="--tc:${T(turn).color}"><b>${esc(G.faceoffPlayer(s, turn))}</b><span>${esc(T(turn).name)} · ${why}</span></div>
           ${board(true)}${btn('miss', 'Not on the board', 'danger')}
-          ${s.fo.tries.length ? '' : btn('reopen', 'False start: reopen the buzzers')}`;
+          ${s.fo.tries.length ? '' : btn('reopen', 'False start: reopen the buzzers', 'plain')}`;
       }
       case 'choice': {
         const w = T(s.fo.winner);
@@ -243,8 +243,8 @@
         <h3>TV performance</h3><div class="seg">${[['auto', 'Auto'], ['high', 'High'], ['low', 'Low']].map(([k, label]) => btn('tvMode', label, (state.tvMode || 'auto') === k ? 'on' : '', `data-id="${k}"`)).join('')}</div><p>Low turns off movement and shadows. Use it if the TV is slow or jerky.</p>
         ${phones.length ? `<h3>Phones</h3><p>Tap a name to free it up for another phone.</p><div class="chips">${phones.map((p) => `<button data-a="kick" data-id="${p.teamId}" data-player="${esc(p.player)}">${dot(p.teamId, p.player)}${esc(p.player)}</button>`).join('')}</div>` : ''}
         ${btn('resetUsed', `Forget which questions were played (${used.size})`)}
-        ${btn('newGame', confirming ? 'Tap again to end this game' : 'New game', 'danger')}`;
-    return `<div class="back" data-a="panel" data-id=""></div><aside>${inner}${btn('panel', 'Close', '', 'data-id=""')}</aside>`;
+        ${btn('newGame', confirming ? 'Tap again to end this game' : 'New game', confirming ? 'danger' : 'warn')}`;
+    return `<div class="back" data-a="panel" data-id=""></div><aside>${inner}${btn('panel', 'Close', 'plain', 'data-id=""')}</aside>`;
   }
 
   function render() {

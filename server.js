@@ -58,7 +58,7 @@ const MIME = {
   '.woff2': 'font/woff2',
 };
 
-const ROUTES = { '/': 'index.html', '/tv': 'tv.html', '/host': 'host.html', '/buzz': 'buzz.html' };
+const ROUTES = { '/': 'index.html', '/tv': 'tv.html', '/host': 'host.html', '/buzz': 'buzz.html', '/questions': 'questions.html' };
 
 const server = http.createServer((req, res) => {
   let pathname;

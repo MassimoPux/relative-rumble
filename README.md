@@ -23,6 +23,9 @@ Everything can be undone from the host's phone.
 ## High and low performance
 The TV picks a mode by itself. Smart TVs get Low: the same screens with no movement, shadows or blur. To change it, open Menu on the host's phone and choose Auto, High or Low.
 
+## Your own questions
+Open `/questions` on the phone you host with. Write a question, add answers and give each one points, and it joins the game straight away. The questions stay on that device; use Copy and Paste on the page to move them. To build them in for everyone, copy them into `questions.txt`.
+
 ## Questions
 Questions live in `questions.txt`, one per line, with 2 to 8 answers:
 

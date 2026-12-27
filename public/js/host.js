@@ -3,7 +3,7 @@
 (function () {
   const G = window.Game;
   const app = document.getElementById('app');
-  const LS = { state: 'rr_state', history: 'rr_history', used: 'rr_used', pin: 'rr_pin', form: 'rr_form' };
+  const LS = { state: 'rr_state', history: 'rr_history', used: 'rr_used', pin: 'rr_pin', form: 'rr_form', mine: 'rr_mine' };
 
   function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
   function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
@@ -12,7 +12,9 @@
   let history = (load(LS.history) || []).map(G.upgrade);
   let used = new Set(load(LS.used) || []); // questions played on other nights
   let form = load(LS.form) || { a: '', ap: '', b: '', bp: '', rounds: 3 };
-  let questions = [];
+  let questions = []; // the ones in play: built in, plus any made on this device
+  let builtIn = [];
+  let mine = [];
   let phones = [];
   let tvs = 0;
   let conn = 'connecting';
@@ -54,6 +56,13 @@
   }
 
   // ---- questions ----
+  // Questions made on the /questions page are kept on this device. One worded the same as
+  // a built-in question replaces it.
+  function gatherQuestions() {
+    mine = load(LS.mine) || [];
+    const own = new Set(mine.map((q) => q.id.toLowerCase()));
+    questions = form.only && mine.length ? mine : [...mine, ...builtIn.filter((q) => !own.has(q.id.toLowerCase()))];
+  }
   function pick() {
     const left = questions.filter((q) => !state.asked.includes(q.id));
     const fresh = left.filter((q) => !used.has(q.id));
@@ -124,6 +133,8 @@
           <section class="corner" style="--tc:${G.COLORS[0]}">${field('a', 'Team name', 'Red Team')}${field('ap', 'Players, in face-off order', 'Ana, Ben, Cass', true)}</section>
           <section class="corner" style="--tc:${G.COLORS[1]}">${field('b', 'Team name', 'Blue Team')}${field('bp', 'Players, in face-off order', 'Dan, Ella, Finn', true)}</section>
           <div class="stepper"><span>Rounds <small>${questions.length >= rounds + G.FM.questions ? 'then Fast Money decides it' : 'not enough questions for Fast Money'}</small></span>${btn('rounds', '−', 'small', `data-id="-1" ${rounds <= 1 ? 'disabled' : ''}`)}<b>${rounds}</b>${btn('rounds', '+', 'small', `data-id="1" ${rounds >= max ? 'disabled' : ''}`)}</div>
+          ${mine.length ? `<h3>Questions</h3><div class="seg">${btn('source', `All ${mine.length + builtIn.filter((q) => !mine.some((m) => m.id.toLowerCase() === q.id.toLowerCase())).length}`, form.only ? '' : 'on', 'data-id=""')}${btn('source', `Only my ${mine.length}`, form.only ? 'on' : '', 'data-id="mine"')}</div>` : ''}
+          <a class="btn" href="/questions">${mine.length ? 'Add or edit my questions' : 'Make your own questions'}</a>
           ${btn('makeTeams', 'Make the teams', 'primary')}`;
       }
       case 'teams':
@@ -257,6 +268,7 @@
     undo,
     panel: (id) => { panel = id || null; confirming = false; render(); },
     rounds: (d) => { form.rounds = Math.max(1, Math.min(maxRounds(), Math.min(form.rounds, maxRounds()) + Number(d))); save(LS.form, form); render(); },
+    source: (which) => { form.only = !!which; save(LS.form, form); gatherQuestions(); render(); },
     makeTeams,
     intro: () => { const q = pick(); if (q) act((s) => G.intro(s, q)); else toast('No questions left'); },
     tiebreak: () => { const q = pick(); if (q) act((s) => G.tiebreak(s, q)); },
@@ -337,7 +349,8 @@
     pin: localStorage.getItem(LS.pin) || '',
     onStatus(s) { conn = s; const el = document.querySelector('.conn'); if (el) el.className = 'conn ' + (s === 'connected' ? 'ok' : 'bad'); },
     onWelcome(msg) {
-      questions = msg.questions || [];
+      builtIn = msg.questions || [];
+      gatherQuestions();
       const r = msg.state;
       if (r && (r.gameId === state.gameId ? r.version > state.version : (r.at || 0) > (state.at || 0))) adopt(r);
       else net.send({ type: 'state', state }); // the server restarted or is behind: send our copy
@@ -357,5 +370,9 @@
     },
   });
 
+  // questions changed in another tab on this device
+  window.addEventListener('storage', (e) => { if (e.key === LS.mine) { gatherQuestions(); refresh(); } });
+
+  gatherQuestions();
   render();
 })();

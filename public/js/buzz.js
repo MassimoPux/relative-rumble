@@ -121,6 +121,10 @@
       }
       if (msg.type !== 'view') return;
       view = msg;
+      if (view.theme) {
+        document.documentElement.className = view.theme;
+        try { localStorage.setItem('rr_theme', view.theme); } catch (e) {}
+      }
       if (press && view.key && press.key !== view.key) press = null;
       if (view.you) {
         taking = false;

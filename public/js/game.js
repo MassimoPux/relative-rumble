@@ -5,7 +5,8 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Game = api;
 })(typeof self !== 'undefined' ? self : this, function () {
-  const COLORS = ['#b8352a', '#235a86'];
+  // the two looks, with their team colours
+  const THEMES = { spot: ['#d02c50', '#0b8070'], lunch: ['#b8352a', '#235a86'] };
   const MAX_STRIKES = 3;
 
   function freshState() {
@@ -27,10 +28,16 @@
       control: null, // team playing the board
       speaker: 0, // counts turns while a team plays the board
       fo: null, // face-off: { first, openAt, tries: [{ teamId, idx }], winner }
+      theme: 'spot', // 'spot' (Spotlight) or 'lunch' (The Long Lunch)
       tvMode: 'auto', // 'auto', 'high' or 'low' (no movement or shadows, for old smart TVs)
       fm: null, // Fast Money, see fmStart
       result: null, // { teamId, pts, stole }
     };
+  }
+
+  function setTheme(s, theme) {
+    s.theme = THEMES[theme] ? theme : 'spot';
+    s.teams.forEach((t, i) => { t.color = THEMES[s.theme][i]; });
   }
 
   const other = (s, id) => s.teams.filter((t) => t.id !== id)[0].id;
@@ -45,7 +52,7 @@
   }
 
   function setup(s, a, b, rounds, fast) {
-    const make = (t, i) => ({ id: 't' + (i + 1), name: t.name, color: COLORS[i], players: t.players.slice(), score: 0, up: 0 });
+    const make = (t, i) => ({ id: 't' + (i + 1), name: t.name, color: THEMES[s.theme][i], players: t.players.slice(), score: 0, up: 0 });
     s.teams = [a, b].map(make);
     s.rounds = rounds;
     s.fast = !!fast;
@@ -304,6 +311,7 @@
   // Games saved before Fast Money became the last round: pick them up at the result.
   function upgrade(s) {
     if (s.fm && !s.fm.teams) { s.fm = null; s.phase = 'final'; }
+    if (!s.theme) setTheme(s, 'spot'); // saved before there was a choice of looks
     return s;
   }
 
@@ -314,7 +322,7 @@
   }
 
   return {
-    COLORS, MAX_STRIKES, freshState, other, team, multiplier, setup, intro, setQuestion, faceoffPlayer, setFaceoffPlayer, ask, buzzed,
+    THEMES, setTheme, MAX_STRIKES, freshState, other, team, multiplier, setup, intro, setQuestion, faceoffPlayer, setFaceoffPlayer, ask, buzzed,
     reopenBuzzers, faceoffTurn, hit, miss, choose, speakerName, revealNext, leaders, finish, tiebreak, buzzKey,
     FM, fmStart, fmTeam, fmPlayer, fmPick, fmGo, fmAnswer, fmTime, fmCanFix, fmFix, fmReveal, fmNext, fmResult, fmPoints, standing, upgrade,
   };

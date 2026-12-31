@@ -187,3 +187,12 @@ test('Fast Money only follows the last round, with five questions', () => {
   assert.equal(G.fmStart(s, five()), false); // one round to go
   assert.equal(G.fmStart({ ...s, round: 2 }, [Q('x')]), false);
 });
+
+test('changing the look recolours the teams', () => {
+  const s = start();
+  assert.deepEqual(s.teams.map((t) => t.color), G.THEMES.spot);
+  G.setTheme(s, 'lunch');
+  assert.deepEqual(s.teams.map((t) => t.color), G.THEMES.lunch);
+  delete s.theme; // a game saved before looks existed
+  assert.equal(G.upgrade(s).theme, 'spot');
+});

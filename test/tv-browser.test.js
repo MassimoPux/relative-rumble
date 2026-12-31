@@ -32,13 +32,14 @@ for (const f of ['js/game.js', 'js/sound.js', 'js/net.js', 'js/tv.js']) {
     for (const [name, re] of Object.entries(NEW_JS)) assert.doesNotMatch(read(f), re, name);
   });
 }
-test('tv.css works in smart TV browsers', () => {
-  for (const [name, re] of Object.entries(NEW_CSS)) assert.doesNotMatch(read('css/tv.css'), re, name);
+const SHEETS = ['css/tv.css', 'css/tv-spotlight.css'];
+test('the TV stylesheets work in smart TV browsers', () => {
+  for (const f of SHEETS) for (const [name, re] of Object.entries(NEW_CSS)) assert.doesNotMatch(read(f), re, `${f}: ${name}`);
 });
 
 
 test('everything heavy is kept to high performance mode', () => {
-  const css = read('css/tv.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = SHEETS.map(read).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     if (/animation|transition|shadow|gradient|filter|opacity/.test(body) && !/^\s*(\d+%|from|to)/.test(selector)) assert.match(selector, /^\s*(@media[^{]*)?html\.high/, selector.trim());
   }

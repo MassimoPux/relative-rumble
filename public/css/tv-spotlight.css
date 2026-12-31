@@ -1,0 +1,124 @@
+/* Spotlight: a dark blue TV studio with glowing hexagon answers. Sits on top of tv.css.
+   The same rules apply: only what 2017 smart TVs can do, and anything heavy goes under
+   html.high.spot at the bottom. */
+html.spot { --paper: #0a2465; --ink: #071a4a; --soft: #a9cdf5; --line: #2450ad; --gold: #58c8ff; --red: #ff4d6a; --script: "Russo One", Impact, sans-serif; }
+html.spot body { color: #fff; font-family: "Exo 2", "Trebuchet MS", sans-serif; }
+html.spot .cloth, html.spot #start { background: #071a4a; }
+html.spot .cloth::after, html.spot #start::before { content: ""; position: absolute; top: 800px; left: 0; width: 1920px; height: 280px; background: #0c2b78; }
+html.spot #start .mid { position: relative; }
+.beams { display: none; }
+
+/* no china here: plates become hexagons or nothing at all */
+html.spot .plate { background: none; border: 0; border-radius: 0; }
+html.spot .plate::before { display: none; }
+html.spot .logo { color: #fff; font-size: 250px; line-height: 1.05; }
+html.spot .logo span + span { color: var(--gold); }
+html.spot .platter { width: 1700px; height: 700px; }
+html.spot .platter p { color: var(--soft); }
+html.spot .champ { width: 1600px; color: #fff; }
+html.spot .champ span { font-size: 200px; }
+html.spot .ribbon { margin-top: 0; padding: 22px 100px 26px; background: var(--gold); color: var(--ink); border-radius: 0; clip-path: polygon(7% 0, 93% 0, 100% 50%, 93% 100%, 7% 100%, 0 50%); }
+html.spot .result { margin-top: 0; }
+html.spot .result div { padding: 24px 60px; border-radius: 0; clip-path: polygon(0 0, 100% 0, 94% 100%, 6% 100%); }
+
+/* the stage fills the screen */
+html.spot .sheet { left: 0; top: 0; width: 1920px; height: 1080px; background: none; border-radius: 0; }
+
+/* line-up */
+html.spot .roster { width: 540px; margin: 70px 60px; padding: 40px 60px; clip-path: polygon(0 0, 100% 0, 92% 100%, 8% 100%); }
+html.spot .roster h2 { font-size: 60px; }
+html.spot .roster li { padding: 0; font-size: 40px; }
+html.spot .roster li.hit { padding: 0 20px; }
+html.spot .scan h2 { color: #fff; font-size: 56px; text-align: center; }
+
+/* round intro */
+html.spot .duel .team { flex: none; width: 780px; height: 600px; margin: 400px 0 0 90px; padding: 60px 100px 0; clip-path: polygon(0 0, 100% 0, 90% 100%, 10% 100%); }
+html.spot .duel .team + .team { margin-left: 180px; }
+html.spot .who b { font-size: 130px; }
+html.spot .duel h2 { font-size: 50px; }
+html.spot .roundcard { left: 460px; top: 40px; width: 1000px; background: none; }
+html.spot .roundcard h1 { color: #fff; font-size: 180px; }
+html.spot .roundcard p { margin-top: 14px; font-size: 60px; color: var(--gold); }
+html.spot .versus { left: 860px; top: 590px; width: 200px; height: 174px; background: #fff; color: var(--ink); font-size: 72px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+
+/* the board: question across the top, hexagons in the middle, podiums either side */
+html.spot .table { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; padding: 0; }
+html.spot .question { width: 1560px; height: 152px; margin: 28px auto 0; padding: 0 100px; background: #fff; clip-path: polygon(4% 0, 96% 0, 100% 50%, 96% 100%, 4% 100%, 0 50%); }
+html.spot .question span { color: var(--paper); font-family: "Exo 2", "Trebuchet MS", sans-serif; font-weight: 800; font-size: 58px; }
+html.spot .board { width: 1140px; height: 690px; margin: 10px auto 0; }
+html.spot .card { width: 350px; height: 312px; margin: 11px 13px; }
+html.spot .per2 .card { margin: 11px 40px; }
+html.spot .per4 .card { width: 270px; height: 240px; margin: 14px 7px; }
+html.spot .card::before { content: ""; position: absolute; top: -7px; left: -8px; right: -8px; bottom: -7px; background: var(--gold); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+html.spot .card .plate, html.spot .lid { border: 0; border-radius: 0; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+html.spot .card .plate { background: #fff; color: var(--paper); }
+html.spot .card .plate b { font-family: var(--script); font-weight: 400; color: #0f5bd0; }
+html.spot .dish { width: 72%; }
+html.spot .dish span { font-size: 46px; }
+html.spot .per4 .dish span { font-size: 38px; }
+html.spot .lid { background: #1450c4; }
+html.spot .lid::before { display: none; }
+html.spot .lid b { font-family: var(--script); font-weight: 400; color: #fff; }
+
+html.spot .side { position: absolute; z-index: 3; left: 36px; top: 552px; width: 338px; height: 490px; padding: 20px 34px 0; border: 0; clip-path: polygon(0 0, 100% 0, 89% 100%, 11% 100%); }
+html.spot .table + .side { left: auto; right: 36px; }
+html.spot .side::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 16px; background: rgba(255, 255, 255, .25); }
+html.spot .side.active::before { background: #fff; }
+html.spot .side .nm { height: 100px; }
+html.spot .side h2 { font-size: 40px; }
+html.spot .score { margin-top: 6px; font-family: var(--script); font-weight: 400; font-size: 118px; line-height: 1.15; }
+html.spot .side p { height: 62px; margin: 10px 10px 0; font-size: 38px; line-height: 60px; }
+html.spot .xs { margin-top: 22px; height: 56px; }
+html.spot .xs i { width: 50px; height: 50px; }
+
+html.spot .foot { width: 1100px; height: 150px; margin: 20px auto 0; }
+html.spot .bankbox { min-width: 380px; height: 112px; padding: 0 64px; color: var(--ink); border-radius: 0; clip-path: polygon(10% 0, 90% 0, 100% 50%, 90% 100%, 10% 100%, 0 50%); }
+html.spot .bankbox b { font-family: var(--script); font-weight: 400; }
+html.spot .say { font-size: 44px; }
+html.spot .say b { color: var(--gold); }
+
+/* Fast Money */
+html.spot .fast { left: 44px; top: 44px; width: 1832px; height: 992px; background: var(--paper); }
+html.spot .fmtop h1 { font-size: 92px; color: #fff; }
+html.spot .fmtop p { color: var(--gold); }
+html.spot .clock { width: 172px; height: 150px; background: #fff; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+html.spot .clock b { font-family: var(--script); font-weight: 400; color: var(--paper); }
+html.spot .fmq span { font-size: 40px; }
+html.spot .fmrow.now .fmq { color: var(--ink); }
+html.spot .fmcell { color: var(--paper); }
+html.spot .fmcell span { font-size: 42px; }
+html.spot .fmcell b { font-family: var(--script); font-weight: 400; color: #0f5bd0; }
+html.spot .cover { background: #1450c4; color: #fff; }
+html.spot .fmfoot .say { font-size: 42px; }
+html.spot .tot span { font-size: 38px; }
+html.spot .tot b { font-family: var(--script); font-weight: 400; font-size: 80px; }
+
+/* strikes */
+html.spot #strikes i { background: var(--ink); border-color: var(--red); }
+html.spot #strikes i::before, html.spot #strikes i::after { background: var(--red); }
+
+/* ---- high performance only ---- */
+html.high.spot .cloth { background: radial-gradient(ellipse at 50% 30%, #1d55c9, #0a2465 50%, #040f30); }
+html.high.spot .cloth::after { background: linear-gradient(#1846a8, #061640); }
+html.high.spot .beams { display: block; }
+html.high.spot .beams i { position: absolute; top: -60px; left: 200px; width: 520px; height: 1100px; background: linear-gradient(rgba(150, 215, 255, .42), rgba(150, 215, 255, 0) 85%); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); transform-origin: 50% 0; animation: sweep 7s ease-in-out infinite alternate; }
+html.high.spot .beams i:nth-child(2) { left: 700px; animation-delay: -2.5s; }
+html.high.spot .beams i:nth-child(3) { left: 1200px; animation-delay: -5s; }
+html.high.spot .sheet, html.high.spot .plate { box-shadow: none; }
+html.high.spot .fast { box-shadow: 0 0 60px rgba(88, 200, 255, .35); }
+html.high.spot .logo { text-shadow: 0 0 60px rgba(88, 200, 255, .8); }
+html.high.spot .champ span { text-shadow: 0 0 60px rgba(88, 200, 255, .8); }
+html.high.spot .card { filter: drop-shadow(0 0 16px rgba(88, 200, 255, .5)); }
+html.high.spot .lid { background: linear-gradient(150deg, #3b8bff, #0d3aa0); box-shadow: none; transition: transform .35s ease-in, opacity .35s ease-in, visibility .35s; }
+html.high.spot .card.open .lid { transform: scale(1.3); opacity: 0; }
+html.high.spot .card.open .plate { animation: flash .5s .1s ease-out; }
+html.high.spot .cover { background: linear-gradient(150deg, #3b8bff, #0d3aa0); }
+html.high.spot #strikes { background: rgba(4, 15, 48, .75); }
+html.high.spot #strikes i { box-shadow: 0 0 70px rgba(255, 77, 106, .7); }
+html.high.spot .phase-lobby + .steam { display: none; }
+@keyframes sweep { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes flash { from { transform: scale(.5); } 60% { transform: scale(1.06); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  html.high.spot .beams i, html.high.spot .card.open .plate { animation: none; }
+  html.high.spot .lid { transition: none; }
+}

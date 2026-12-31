@@ -135,3 +135,31 @@ aside { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; max-width: 56
 #buzzer.off #small { color: var(--soft); font-weight: 500; }
 #buzzer.first { background: var(--ok); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---- the Spotlight look: the same pages in the dark blue studio ---- */
+html.spot { color-scheme: dark; --paper: #071a4a; --card: #10307f; --ink: #fff; --soft: #b4cdf3; --line: #2a53ac; --gold: #58c8ff; --red: #ff8a9d; --blue: #9ddcff; --ok: #35d39a; --script: "Russo One", Impact, sans-serif; }
+html.spot, html.spot body { font-family: "Exo 2", system-ui, sans-serif; }
+html.spot body { min-height: 100vh; }
+html.spot h1 { font-size: 30px; color: #fff; }
+html.spot h2 { font-size: 23px; }
+html.spot ::placeholder { color: #7f9bd0; }
+html.spot .cloth { background: radial-gradient(ellipse at 50% 0, #2f7bf0, #10307f 55%, #071a4a); }
+html.spot .logo { width: auto; height: auto; padding: 20px 0; font-size: 58px; line-height: 1.05; color: #fff; background: none; box-shadow: none; text-shadow: 0 0 30px rgba(88, 200, 255, .8); }
+html.spot .logo::before { display: none; }
+html.spot .btn.primary { color: #071a4a; }
+html.spot .btn.danger, html.spot .answers .fix .btn.danger, html.spot #status { color: #fff; background: #d02c50; }
+html.spot .fmhead b { background: #fff; color: #071a4a; font-family: var(--script); }
+html.spot .seg { background: #0a2465; }
+html.spot .seg .btn.on { background: #58c8ff; color: #071a4a; }
+html.spot .corner, html.spot .pickup, html.spot #teams section { border-top: 6px solid var(--tc); }
+html.spot .tname, html.spot .corner label:first-child, html.spot #teams h2, html.spot #me span { color: #fff; }
+html.spot .answers button.open, html.spot .answers button.open:disabled { background: #0c6b5d; color: #fff; }
+html.spot .answers button.open small, html.spot .answers button.open em { color: #d5f5ec; }
+html.spot .answers b, html.spot .scores b { font-family: var(--script); font-weight: 400; }
+html.spot .qbox { background: #fff; color: #071a4a; border-color: #58c8ff; }
+html.spot .turn b { font-size: 26px; }
+html.spot #toast { background: #fff; color: #071a4a; }
+html.spot #big { font-size: 60px; }
+html.spot #buzzer.off #big, html.spot #buzzer.line #big { font-size: 38px; }
+html.spot #buzzer.first { color: #071a4a; background: #58c8ff; }
+html.spot header { font-size: 16px; }

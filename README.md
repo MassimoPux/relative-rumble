@@ -20,6 +20,9 @@ Fast Money points are worth triple and added to the team's score. The round befo
 
 Everything can be undone from the host's phone.
 
+## Looks
+The game has two looks: Spotlight, a blue TV studio, and The Long Lunch. Switch between them any time from Menu on the host's phone. The TV and buzzers follow.
+
 ## High and low performance
 The TV picks a mode by itself. Smart TVs get Low: the same screens with no movement, shadows or blur. To change it, open Menu on the host's phone and choose Auto, High or Low.
 

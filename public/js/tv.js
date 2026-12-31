@@ -16,9 +16,11 @@
   // shadows or blur. The host can choose; "auto" goes by the browser.
   const WEAK_TV = /Tizen|SMART-?TV|Web0S|WebOS|HbbTV|BRAVIA|GoogleTV|Android TV|AFT[A-Z]|CrKey/i.test(navigator.userAgent)
     || !(window.CSS && CSS.supports('inset', '0'));
-  function setMode(mode) {
-    const name = mode === 'low' || (mode !== 'high' && WEAK_TV) ? 'low' : 'high';
-    if (document.documentElement.className !== name) document.documentElement.className = name;
+  function setMode(mode, theme) {
+    const name = (mode === 'low' || (mode !== 'high' && WEAK_TV) ? 'low' : 'high') + ' ' + (theme === 'lunch' ? 'lunch' : 'spot');
+    if (document.documentElement.className === name) return;
+    document.documentElement.className = name;
+    drawn = ''; // the other look has other sizes, so lay the screen out again
   }
   setMode('auto');
 
@@ -51,7 +53,7 @@
   const logo = '<div class="logo"><span>Relative</span><span>Rumble</span></div>';
   const T = (id) => G.team(state, id);
 
-  function lobby() { return `<div class="mid"><div class="plate platter">${logo}</div><p class="ribbon">Lunch is served</p></div>`; }
+  function lobby() { return `<div class="mid"><div class="plate platter">${logo}</div><p class="ribbon">${state && state.theme === 'lunch' ? 'Lunch is served' : 'Families, take your places'}</p></div>`; }
 
   // a line never ends on the &
   const teamName = (t) => `<div class="nm"><h2>${esc(t.name.replace(/& /g, '&\u00a0'))}</h2></div>`;
@@ -96,7 +98,7 @@
       if (s.open[i]) {
         el.querySelector('.dish span').textContent = a.text;
         el.querySelector('.plate b').textContent = a.points;
-        shrink(el.querySelector('.dish span'), 52);
+        shrink(el.querySelector('.dish span'));
       }
       el.classList.toggle('open', s.open[i]);
     });
@@ -114,9 +116,9 @@
     screenEl.querySelector('.say').innerHTML = say(turn);
   }
   function say(turn) {
-    const s = state, nm = (id) => `<b style="color:${T(id).color}">${esc(T(id).name)}</b>`;
+    const s = state, nm = (id) => `<b style="--tc:${T(id).color}">${esc(T(id).name)}</b>`;
     switch (s.phase) {
-      case 'faceoff': return turn ? `<b style="color:${T(turn).color}">${esc(G.faceoffPlayer(s, turn))}</b>, your answer?` : 'Hit your buzzer!';
+      case 'faceoff': return turn ? `<b style="--tc:${T(turn).color}">${esc(G.faceoffPlayer(s, turn))}</b>, your answer?` : 'Hit your buzzer!';
       case 'choice': return `${nm(s.fo.winner)}: play or pass?`;
       case 'play': return `${nm(s.control)} on the board`;
       case 'steal': return `${nm(G.other(s, s.control))}: one guess to steal!`;
@@ -127,7 +129,7 @@
 
   function final() {
     const top = G.leaders(state), tie = top.length > 1;
-    return `<div class="mid"><div class="plate platter"><p>${tie ? 'After all that' : 'Winner of the rumble'}</p><div class="champ" style="color:${tie ? '#b8352a' : top[0].color}"><span>${tie ? "It's a tie!" : esc(top[0].name)}</span></div></div>
+    return `<div class="mid"><div class="plate platter"><p>${tie ? 'After all that' : 'Winner of the rumble'}</p><div class="champ" style="--tc:${tie ? '#b8352a' : top[0].color}"><span>${tie ? "It's a tie!" : esc(top[0].name)}</span></div></div>
       <div class="result">${state.teams.map((t) => `<div style="--tc:${t.color}"><span>${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}</div></div>`;
   }
 
@@ -152,7 +154,7 @@
       // no peeking at questions before they are read out
       const text = row.querySelector('.fmq span'), show = s.phase === 'fmReview' || (s.phase === 'fmPlay' && i < f.seen);
       text.textContent = show ? q.question : '';
-      if (show) shrink(text, 44);
+      if (show) shrink(text);
       row.classList.toggle('now', s.phase === 'fmPlay' && f.at === i);
       [0, 1].forEach((slot) => {
         const el = row.querySelector(`[data-cell="${slot}-${i}"]`), r = G.fmResult(s, slot, i);
@@ -161,7 +163,7 @@
         el.classList.toggle('open', open);
         el.querySelector('span').textContent = open ? r.text : '';
         el.querySelector('b').textContent = open && !(hold && slot === f.turn && i === newest) ? r.points : '';
-        if (open) shrink(el.querySelector('span'), 48);
+        if (open) shrink(el.querySelector('span'));
       });
     });
     [0, 1].forEach((slot) => {
@@ -174,7 +176,7 @@
     [0, 1].forEach((slot) => {
       const el = screenEl.querySelector(`[data-tot="${slot}"]`);
       el.querySelector('b').textContent = score(slot);
-      shrink(el.querySelector('span'), 44);
+      shrink(el.querySelector('span'));
     });
     // how many survey answers the second player still needs to go in front
     const me = esc(G.fmPlayer(s, f.turn)), pts = G.fmPoints(s, f.turn) - held, need = Math.floor((score(0) - score(1)) / m) + 1;
@@ -199,16 +201,19 @@
   setInterval(clock, 100);
 
   // make long text fit its box
-  function shrink(el, px) {
+  // starting from the size the stylesheet gives it
+  function shrink(el) {
     if (!el) return;
+    el.style.fontSize = '';
+    const px = parseFloat(getComputedStyle(el).fontSize);
     for (let k = px; k >= px * 0.4; k -= 2) {
       el.style.fontSize = k + 'px';
       if (el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.parentNode.clientHeight + 1) return;
     }
   }
-  const FIT = { '.question span': 84, '.side h2': 54, '.roster h2': 72, '.who b': 170, '.duel h2': 68, '.champ span': 170, '.card.open .dish span': 52 };
+  const FIT = '.question span, .side h2, .roster h2, .who b, .duel h2, .champ span, .card.open .dish span';
   function fitText() {
-    Object.keys(FIT).forEach((sel) => [].forEach.call(screenEl.querySelectorAll(sel), (el) => shrink(el, FIT[sel])));
+    [].forEach.call(screenEl.querySelectorAll(FIT), shrink);
   }
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fitText);
 
@@ -221,7 +226,7 @@
   function apply(next) {
     const prev = state;
     state = next;
-    setMode(state.tvMode);
+    setMode(state.tvMode, state.theme);
     const onBoard = ['faceoff', 'choice', 'play', 'steal', 'result'].indexOf(state.phase) >= 0;
     const inFast = ['fmReady', 'fmPlay', 'fmReview'].indexOf(state.phase) >= 0;
     const draw = onBoard ? board : inFast ? fast : { lobby: lobby, teams: teams, intro: intro, final: final }[state.phase];
